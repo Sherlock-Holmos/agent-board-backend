@@ -6,12 +6,14 @@ import com.holmes.provider8201.dto.request.UserUpdateRequest;
 import com.holmes.provider8201.dto.response.UserDTO;
 import com.holmes.provider8201.dto.response.UserLoginResponse;
 import com.holmes.provider8201.entity.UserEntity;
+import com.holmes.provider8201.exception.EmailAlreadyExistsException;
 import com.holmes.provider8201.mapper.UserMapper;
 import com.holmes.provider8201.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,8 +27,8 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDTO createUser(UserCreateRequest request) {
         // 检查邮箱是否已存在
-        if (existsByEmail(request.getEmail())) {
-            throw new RuntimeException("邮箱已被注册");
+        if (userMapper.existsByEmail(request.getEmail())) {
+            throw new EmailAlreadyExistsException(request.getEmail());
         }
 
         UserEntity user = new UserEntity();
@@ -35,7 +37,7 @@ public class UserServiceImpl implements UserService {
         user.setPhone(request.getPhone());
 
         // 密码加密存储
-        user.setPassword(DigestUtils.md5DigestAsHex(request.getPassword().getBytes()));
+        user.setPassword(DigestUtils.md5DigestAsHex(request.getPassword().getBytes(StandardCharsets.UTF_8)));
 
         // 设置创建和更新时间
         LocalDateTime createTime = LocalDateTime.now();
@@ -64,12 +66,12 @@ public class UserServiceImpl implements UserService {
     public UserLoginResponse authenticateUser(UserLoginRequest request) {
         // 根据邮箱或用户名查找用户
         UserEntity user = userMapper.findByEmailOrName(request.getName())
-                .orElseThrow(() -> new RuntimeException("用户不存在或密码错误"));
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
 
         // 验证密码
-        String encryptedPassword = DigestUtils.md5DigestAsHex(request.getPassword().getBytes());
+        String encryptedPassword = DigestUtils.md5DigestAsHex(request.getPassword().getBytes(StandardCharsets.UTF_8));
         if (!user.getPassword().equals(encryptedPassword)) {
-            throw new RuntimeException("用户不存在或密码错误");
+            throw new RuntimeException("密码错误");
         }
 
         // 生成登录响应（这里可以加入JWT token生成逻辑）
