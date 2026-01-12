@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Gateway</title>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .endpoint {
+            background: #f9f9f9;
+            border-left: 4px solid #4CAF50;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #d63384;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🚀 API Gateway 已启动</h1>
+    <p><strong>端口：</strong>8080</p>
+    <p><strong>状态：</strong>✅ 运行正常</p>
+
+    <h2>可用端点</h2>
+
+    <div class="endpoint">
+        <h3>📊 Gateway 管理端点</h3>
+        <ul>
+            <li><a href="/actuator/gateway/routes" target="_blank">查看所有路由</a></li>
+            <li><a href="/actuator/health" target="_blank">健康检查</a></li>
+            <li><a href="/actuator/info" target="_blank">应用信息</a></li>
+        </ul>
+    </div>
+
+    <div class="endpoint">
+        <h3>👥 用户服务接口</h3>
+        <p>通过 <code>/api/**</code> 访问 provider-service</p>
+        <ul>
+            <li>注册用户: <code>POST /api/users</code></li>
+            <li>查询用户: <code>GET /api/users/{id}</code></li>
+            <li>更新用户: <code>PUT /api/users</code></li>
+            <li>删除用户: <code>DELETE /api/users/{id}</code></li>
+        </ul>
+    </div>
+
+    <div class="endpoint">
+        <h3>🔧 测试链接</h3>
+        <ul>
+            <li><a href="/api/provider/users/1" target="_blank">测试用户查询</a></li>
+            <li><a href="/api/provider/health" target="_blank">健康检查</a></li>
+            <li><a href="/api/provider/users/test" target="_blank">负载均衡测试</a> </li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

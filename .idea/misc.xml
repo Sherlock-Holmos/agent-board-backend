@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="FrameworkDetectionExcludesConfiguration">
+    <file type="web" url="file://$PROJECT_DIR$/provider-8202" />
+  </component>
   <component name="MavenProjectsManager">
     <option name="originalFiles">
       <list>
@@ -11,6 +14,9 @@
         <option value="$PROJECT_DIR$/eureka-8001/pom.xml" />
         <option value="$PROJECT_DIR$/eureka-8002/pom.xml" />
         <option value="$PROJECT_DIR$/eureka-8003/pom.xml" />
+        <option value="$PROJECT_DIR$/provider-9002/pom.xml" />
+        <option value="$PROJECT_DIR$/provider-9003/pom.xml" />
+        <option value="$PROJECT_DIR$/provider-10002/pom.xml" />
       </list>
     </option>
   </component>
