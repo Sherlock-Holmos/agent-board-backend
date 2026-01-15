@@ -9,8 +9,10 @@ import com.holmes.provider8201.entity.UserEntity;
 import com.holmes.provider8201.exception.EmailAlreadyExistsException;
 import com.holmes.provider8201.mapper.UserMapper;
 import com.holmes.provider8201.service.UserService;
+import com.holmes.provider8201.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -22,10 +24,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
+    private final JwtUtil jwtUtil;
 
     //注册用户模块
     @Override
-    public UserDTO createUser(UserCreateRequest request) {
+    @Transactional
+   public UserDTO createUser(UserCreateRequest request) {
         // 检查邮箱是否已存在
         if (userMapper.existsByEmail(request.getEmail())) {
             throw new EmailAlreadyExistsException(request.getEmail());
@@ -77,8 +81,8 @@ public class UserServiceImpl implements UserService {
         // 生成登录响应（这里可以加入JWT token生成逻辑）
         UserLoginResponse response = new UserLoginResponse();
         response.setUser(convertToDTO(user));
-        response.setToken(generateToken(user)); // 需要实现token生成逻辑
-        response.setExpiresIn(3600L); // 1小时过期
+        response.setToken(generateToken(user));
+        response.setExpiresIn(3600L);
 
         return response;
     }
@@ -130,8 +134,6 @@ public class UserServiceImpl implements UserService {
     }
 
     private String generateToken(UserEntity user) {
-        // 实现JWT token生成逻辑
-        // 这里返回模拟token，实际项目中应该使用JWT等安全机制
-        return "mock_jwt_token_" + user.getId() + "_" + System.currentTimeMillis();
+        return jwtUtil.generateToken(user.getId(), user.getName());
     }
 }

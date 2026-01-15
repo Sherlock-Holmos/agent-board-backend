@@ -7,6 +7,7 @@ import com.holmes.provider8201.dto.response.ApiResponse;
 import com.holmes.provider8201.dto.response.UserDTO;
 import com.holmes.provider8201.dto.response.UserLoginResponse;
 import com.holmes.provider8201.service.UserService;
+import com.holmes.provider8201.utils.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class UserController {
     //端口测试模块
@@ -64,7 +65,7 @@ public class UserController {
     //用户模块
     // 用户注册 - 创建用户资源
     // http://localhost:8201/users
-    @PostMapping
+    @PostMapping("/register")
     public ApiResponse<UserDTO> createUser(@Valid @RequestBody UserCreateRequest request) {
         UserDTO userDTO = userService.createUser(request);
         return ApiResponse.created("用户注册成功", userDTO)
@@ -87,6 +88,8 @@ public class UserController {
 
     /**
      * 用户登录
+     * request用户名（邮箱或name）和密码
+     * response返回登录成功后的用户信息和token
      */
     @PostMapping("/login")
     public ApiResponse<UserLoginResponse> login(@Valid @RequestBody UserLoginRequest request) {
@@ -123,7 +126,7 @@ public class UserController {
     /**
      * 更新用户信息
      */
-    @PutMapping
+    @PutMapping("/update")
     public ApiResponse<UserDTO> updateUserInfo(
             @Valid @RequestBody UserUpdateRequest request,
             @RequestHeader("Authorization") String authHeader) {
@@ -137,16 +140,19 @@ public class UserController {
                 .build();
     }
 
-    // 辅助方法：从token中提取用户ID（需要根据你的JWT实现进行调整）
-    //
+    // 注入 JwtUtil 用于Token处理
+    private final JwtUtil jwtUtil;
+    /**
+     * 从JWT Token中提取用户ID
+     */
     private Long extractUserIdFromToken(String token) {
-        // 这里是示例实现，实际应该使用JWT解析库来解析token并获取用户ID
         try {
-            // 示例：假设token包含用户ID信息
-            // 实际项目中应使用JwtUtil等工具类解析
-            return 1L; // 返回示例用户ID
+            if (!jwtUtil.validateToken(token)) {
+                throw new RuntimeException("Token已过期或无效");
+            }
+            return jwtUtil.getUserIdFromToken(token);
         } catch (Exception e) {
-            throw new RuntimeException("无效的认证token");
+            throw new RuntimeException("无效的认证token: " + e.getMessage());
         }
     }
 
