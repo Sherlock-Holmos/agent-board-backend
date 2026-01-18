@@ -13,15 +13,16 @@ public class GatewayConfig {
         return builder.routes()
                 // 路由1：将访问 /api/provider/** 的请求，负载均衡到 provider-8201 服务
                 .route("provider_route", r -> r
-                        .path("/api/**") // 断言：匹配路径
-                        .filters(f -> f.stripPrefix(1)) // 过滤器：去掉第一段路径（/api），再转发给Provider
+                        .path("/api/user/**") // 断言：匹配路径
+                        .filters(f -> f.stripPrefix(2)) // 过滤器：去掉第一段路径（/api），再转发给Provider
                         .uri("lb://PROVIDER-SERVICE") // 目标URI: lb:// 表示从注册中心负载均衡获取实例
                 )
                 // 路由2：将访问 /api/user/** 的请求，负载均衡到另一个服务（假设您以后有user-service）
-                // .route("user_route", r -> r
-                //         .path("/api/user/**")
-                //         .uri("lb://USER-SERVICE")
-                // )
+                 .route("todo_route", r -> r
+                         .path("/api/todos/**")
+                         .filters(f -> f.stripPrefix(1))
+                         .uri("lb://TODO-SERVICE")
+                 )
                 // 路由3：直接重定向或转发到固定URL
                 .route("baidu_redirect", r -> r
                         .path("/baidu")

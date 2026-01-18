@@ -47,7 +47,7 @@ public class UserController {
     private final UserService userService;
     private final HttpServletRequest request;
 
-    // 服务发现端点（保持不变）
+    // 服务发现端点
     // http://localhost:8201/users/discovery
     @GetMapping("/discovery")
     public String getDiscoveryInfo() {
@@ -62,9 +62,9 @@ public class UserController {
         return "Registered services: " + services + " | Current instance: " + instances;
     }
 
-    //用户模块
-    // 用户注册 - 创建用户资源
-    // http://localhost:8201/users
+    /**
+     * 用户注册
+     */
     @PostMapping("/register")
     public ApiResponse<UserDTO> createUser(@Valid @RequestBody UserCreateRequest request) {
         UserDTO userDTO = userService.createUser(request);

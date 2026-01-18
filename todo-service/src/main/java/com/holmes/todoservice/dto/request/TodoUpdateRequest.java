@@ -1,0 +1,24 @@
+package com.holmes.todoservice.dto.request;
+
+import lombok.Data;
+
+import java.time.LocalDate;
+
+@Data
+public class TodoUpdateRequest {
+    // 可选的更新字段
+    private String title;
+    private String description;
+    private String listName;
+    private String tags;
+    private Boolean completed;
+    private String priority;
+    private LocalDate dueDate;
+
+    // 验证是否有更新字段
+    public boolean hasUpdates() {
+        return title != null || description != null || listName != null ||
+                tags != null || completed != null || priority != null ||
+                dueDate != null;
+    }
+}

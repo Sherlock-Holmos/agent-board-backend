@@ -17,6 +17,8 @@
         <option value="$PROJECT_DIR$/provider-9002/pom.xml" />
         <option value="$PROJECT_DIR$/provider-9003/pom.xml" />
         <option value="$PROJECT_DIR$/provider-10002/pom.xml" />
+        <option value="$PROJECT_DIR$/todo-service/pom.xml" />
+        <option value="$PROJECT_DIR$/ai-service/pom.xml" />
       </list>
     </option>
   </component>

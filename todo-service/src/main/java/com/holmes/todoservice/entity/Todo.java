@@ -1,0 +1,39 @@
+package com.holmes.todoservice.entity;
+
+import lombok.Data;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Data
+public class Todo {
+    private Long id;
+    private Long userId;
+
+    // 基础信息
+    private String title;
+    private String description;
+
+    // 清单与组织（简化：用字符串）
+    private String listName = "收集箱";  // 清单名称
+    private String tags;               // 标签，逗号分隔
+
+    // 状态
+    private Boolean completed = false;  // 是否完成
+    private String priority = "MEDIUM"; // 优先级
+
+    // 时间
+    private LocalDate dueDate;          // 截止日期
+    private LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime updatedAt = LocalDateTime.now();
+    private Boolean deleted = false;    // 软删除
+
+    // 业务方法
+    public boolean isToday() {
+        return dueDate != null && dueDate.equals(LocalDate.now());
+    }
+
+    public boolean isOverdue() {
+        return dueDate != null && dueDate.isBefore(LocalDate.now()) && !completed;
+    }
+}
