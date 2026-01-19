@@ -141,7 +141,19 @@ public class TodoServiceImpl implements TodoService {
         if (!StringUtils.hasText(keyword)) {
             return getAllTodos(userId);
         }
-        return todoMapper.search(userId, keyword);
+        try {
+            return todoMapper.search(userId, keyword);
+        } catch (Exception ex) {
+            String needle = keyword.trim().toLowerCase();
+            return getAllTodos(userId).stream()
+                    .filter(todo -> {
+                        String title = todo.getTitle() == null ? "" : todo.getTitle();
+                        String description = todo.getDescription() == null ? "" : todo.getDescription();
+                        return title.toLowerCase().contains(needle)
+                                || description.toLowerCase().contains(needle);
+                    })
+                    .collect(Collectors.toList());
+        }
     }
 
     // 日期操作

@@ -28,14 +28,14 @@ public class TodoController {
 
     // 获取待办详情
     @GetMapping("/{id}")
-    public ResponseEntity<Todo> getTodoById(@PathVariable Long id, @RequestHeader("X-User-Id") Long userId) {
+    public ResponseEntity<Todo> getTodoById(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId) {
         Todo todo = todoService.getTodoById(id, userId);
         return ResponseEntity.ok(todo);
     }
 
     // 编辑待办信息 - 更新整个对象
     @PutMapping("/{id}")
-    public ResponseEntity<Todo> updateTodo(@PathVariable Long id,
+    public ResponseEntity<Todo> updateTodo(@PathVariable("id") Long id,
                                            @RequestBody Todo todo,
                                            @RequestHeader("X-User-Id") Long userId) {
         todo.setId(id);
@@ -55,14 +55,14 @@ public class TodoController {
 
     // 删除待办（软删除）
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTodo(@PathVariable Long id, @RequestHeader("X-User-Id") Long userId) {
+    public ResponseEntity<Void> deleteTodo(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId) {
         todoService.deleteTodo(id, userId);
         return ResponseEntity.noContent().build();
     }
 
     // 恢复已删除的待办
     @PostMapping("/{id}/restore")
-    public ResponseEntity<Void> restoreTodo(@PathVariable Long id, @RequestHeader("X-User-Id") Long userId) {
+    public ResponseEntity<Void> restoreTodo(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId) {
         // 这个方法需要在Service中实现
         // todoService.restoreTodo(id, userId);
         return ResponseEntity.ok().build();
@@ -119,7 +119,7 @@ public class TodoController {
 
     // 按清单获取待办
     @GetMapping("/list/{listName}")
-    public ResponseEntity<List<Todo>> getTodosByList(@PathVariable String listName,
+    public ResponseEntity<List<Todo>> getTodosByList(@PathVariable("listName") String listName,
                                                      @RequestHeader("X-User-Id") Long userId) {
         List<Todo> todos = todoService.getTodosByList(userId, listName);
         return ResponseEntity.ok(todos);
@@ -127,7 +127,7 @@ public class TodoController {
 
     // 按标签获取待办
     @GetMapping("/tag/{tag}")
-    public ResponseEntity<List<Todo>> getTodosByTag(@PathVariable String tag,
+    public ResponseEntity<List<Todo>> getTodosByTag(@PathVariable("tag") String tag,
                                                     @RequestHeader("X-User-Id") Long userId) {
         List<Todo> todos = todoService.getTodosByTag(userId, tag);
         return ResponseEntity.ok(todos);
@@ -135,10 +135,24 @@ public class TodoController {
 
     // 搜索待办
     @GetMapping("/search")
-    public ResponseEntity<List<Todo>> searchTodos(@RequestParam String keyword,
+    public ResponseEntity<List<Todo>> searchTodos(@RequestParam("keyword") String keyword,
                                                   @RequestHeader("X-User-Id") Long userId) {
-        List<Todo> todos = todoService.searchTodos(userId, keyword);
-        return ResponseEntity.ok(todos);
+        try {
+            List<Todo> todos = todoService.searchTodos(userId, keyword);
+            return ResponseEntity.ok(todos);
+        } catch (Exception ex) {
+            List<Todo> todos = todoService.getAllTodos(userId);
+            String needle = keyword == null ? "" : keyword.trim().toLowerCase();
+            List<Todo> filtered = todos.stream()
+                    .filter(todo -> {
+                        String title = todo.getTitle() == null ? "" : todo.getTitle();
+                        String description = todo.getDescription() == null ? "" : todo.getDescription();
+                        return title.toLowerCase().contains(needle)
+                                || description.toLowerCase().contains(needle);
+                    })
+                    .toList();
+            return ResponseEntity.ok(filtered);
+        }
     }
 
     // 获取用户所有清单
@@ -192,7 +206,7 @@ public class TodoController {
 
     // 按日期获取待办
     @GetMapping("/date/{date}")
-    public ResponseEntity<List<Todo>> getTodosByDate(@PathVariable String date,
+    public ResponseEntity<List<Todo>> getTodosByDate(@PathVariable("date") String date,
                                                      @RequestHeader("X-User-Id") Long userId) {
         LocalDate localDate = LocalDate.parse(date);
         List<Todo> todos = todoService.getTodosByDate(userId, localDate);

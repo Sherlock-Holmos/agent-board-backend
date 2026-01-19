@@ -6,6 +6,7 @@ import com.holmes.aiservice.dto.TodoItem;
 import com.holmes.aiservice.dto.TodoUpdateRequest;
 import dev.langchain4j.agent.tool.Tool;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -92,8 +93,53 @@ public class TodoTools {
 
     @Tool("删除待办。参数: userId, todoId")
     public String deleteTodo(Long userId, Long todoId) {
-        todoServiceClient.deleteTodo(todoId, userId);
-        return "已删除待办: " + todoId;
+        try {
+            todoServiceClient.deleteTodo(todoId, userId);
+            return "已删除待办: " + todoId;
+        } catch (RestClientException ex) {
+            return "删除失败，请稍后重试。";
+        }
+    }
+
+    @Tool("按标题删除待办。参数: userId, title。若匹配多个，返回候选列表供用户确认")
+    public String deleteTodoByTitle(Long userId, String title) {
+        if (isBlank(title)) {
+            return "请提供要删除的任务标题";
+        }
+        List<TodoItem> todos;
+        try {
+            todos = todoServiceClient.searchTodos(title, userId);
+        } catch (RestClientException ex) {
+            return "搜索失败，请稍后重试。";
+        }
+        if (todos == null || todos.isEmpty()) {
+            return "未找到与标题匹配的待办";
+        }
+
+        List<TodoItem> exact = todos.stream()
+                .filter(t -> title.equalsIgnoreCase(nullToEmpty(t.getTitle()).trim()))
+                .toList();
+        List<TodoItem> candidates = exact.isEmpty() ? todos : exact;
+
+        if (candidates.size() > 1) {
+            StringBuilder builder = new StringBuilder("找到多个候选，请提供要删除的ID：\n");
+            for (TodoItem item : candidates) {
+                builder.append("#")
+                        .append(item.getId())
+                        .append(" ")
+                        .append(nullToEmpty(item.getTitle()))
+                        .append("\n");
+            }
+            return builder.toString().trim();
+        }
+
+        TodoItem target = candidates.get(0);
+        try {
+            todoServiceClient.deleteTodo(target.getId(), userId);
+            return "已删除待办: " + target.getId();
+        } catch (RestClientException ex) {
+            return "删除失败，请稍后重试。";
+        }
     }
 
     @Tool("移动待办到清单。参数: userId, todoId, listName")

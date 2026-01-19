@@ -11,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 
@@ -70,8 +71,11 @@ public class TodoServiceClient {
 
     public List<TodoItem> searchTodos(String keyword, Long userId) {
         HttpEntity<Void> entity = new HttpEntity<>(headers(userId));
+        String url = UriComponentsBuilder.fromHttpUrl(baseUrl + "/todos/search")
+            .queryParam("keyword", keyword)
+            .toUriString();
         ResponseEntity<List<TodoItem>> response = restTemplate.exchange(
-                baseUrl + "/todos/search?keyword=" + keyword,
+            url,
                 HttpMethod.GET,
                 entity,
                 new ParameterizedTypeReference<>() {}
