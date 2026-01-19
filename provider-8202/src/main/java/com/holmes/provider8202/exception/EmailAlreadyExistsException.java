@@ -1,4 +1,4 @@
-package com.holmes.provider8201.exception;
+package com.holmes.provider8202.exception;
 
 import lombok.Getter; /**
  * 邮箱已存在异常

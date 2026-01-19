@@ -1,4 +1,4 @@
-package com.holmes.provider8201.dto.response;
+package com.holmes.provider8202.dto.response;
 
 import lombok.Data;
 

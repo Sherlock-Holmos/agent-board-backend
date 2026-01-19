@@ -54,24 +54,74 @@
     </div>
 
     <div class="endpoint">
-        <h3>👥 用户服务接口</h3>
-        <p>通过 <code>/api/**</code> 访问 provider-service</p>
+        <h3>🔧 测试链接</h3>
         <ul>
-            <li>注册用户: <code>POST /api/users</code></li>
-            <li>查询用户: <code>GET /api/users/{id}</code></li>
-            <li>更新用户: <code>PUT /api/users</code></li>
-            <li>删除用户: <code>DELETE /api/users/{id}</code></li>
+            <li><a href="/api/user/auth/id/1" target="_blank">测试用户查询</a></li>
+            <li><a href="/api/user/auth/health" target="_blank">健康检查</a></li>
         </ul>
     </div>
 
     <div class="endpoint">
-        <h3>🔧 测试链接</h3>
-        <ul>
-            <li><a href="/api/provider/users/1" target="_blank">测试用户查询</a></li>
-            <li><a href="/api/provider/health" target="_blank">健康检查</a></li>
-            <li><a href="/api/provider/users/test" target="_blank">负载均衡测试</a> </li>
-        </ul>
+        <h3>⚖️ 负载均衡实例端口</h3>
+        <p>点击按钮请求一次 <code>/api/user/auth/health</code>，即可看到当前被命中的实例端口。</p>
+        <button id="lb-refresh" style="padding: 8px 12px; border: none; background: #4CAF50; color: #fff; border-radius: 4px; cursor: pointer;">获取实例端口</button>
+        <div id="lb-result" style="margin-top: 12px; padding: 10px; background: #f4f4f4; border-radius: 4px; color: #333;">未获取</div>
+        <div style="margin-top: 12px;">
+            <button id="lb-list" style="padding: 8px 12px; border: none; background: #2196F3; color: #fff; border-radius: 4px; cursor: pointer;">查看注册实例列表</button>
+            <div id="lb-instances" style="margin-top: 10px; padding: 10px; background: #f4f4f4; border-radius: 4px; color: #333;">未获取</div>
+        </div>
     </div>
 </div>
+<script>
+    const refreshBtn = document.getElementById('lb-refresh');
+    const resultEl = document.getElementById('lb-result');
+    const listBtn = document.getElementById('lb-list');
+    const instancesEl = document.getElementById('lb-instances');
+
+    async function fetchInstancePort() {
+        resultEl.textContent = '请求中...';
+        try {
+            const response = await fetch('/api/user/auth/health', { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error('请求失败，状态码: ' + response.status);
+            }
+            const data = await response.json();
+            const port = data.port ?? '未知';
+            const service = data.service ?? 'PROVIDER-SERVICE';
+            const timestamp = data.timestamp ? new Date(data.timestamp).toLocaleString() : '';
+            resultEl.textContent = `service=${service}, port=${port} ${timestamp ? ' @ ' + timestamp : ''}`;
+        } catch (error) {
+            resultEl.textContent = '获取失败: ' + error.message;
+        }
+    }
+
+    async function fetchInstances() {
+        instancesEl.textContent = '请求中...';
+        try {
+            const response = await fetch('/lb/instances/provider-service', { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error('请求失败，状态码: ' + response.status);
+            }
+            const data = await response.json();
+            if (!Array.isArray(data) || data.length === 0) {
+                instancesEl.textContent = '未发现实例';
+                return;
+            }
+            const lines = data.map(item => {
+                const serviceId = item.serviceId ?? 'UNKNOWN';
+                const host = item.host ?? '';
+                const port = item.port ?? '';
+                const instanceId = item.instanceId ?? '';
+                return `${serviceId} | ${host}:${port} ${instanceId ? '(' + instanceId + ')' : ''}`;
+            });
+            instancesEl.textContent = lines.join(' ; ');
+        } catch (error) {
+            instancesEl.textContent = '获取失败: ' + error.message;
+        }
+    }
+
+    refreshBtn.addEventListener('click', fetchInstancePort);
+    listBtn.addEventListener('click', fetchInstances);
+</script>
 </body>
 </html>
