@@ -53,6 +53,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDTO getUserById(Long id) {
         UserEntity user = userMapper.findById(id)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
@@ -60,6 +61,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserDTO> getAllUsers() {
         return userMapper.findAll().stream()
                 .map(this::convertToDTO)
@@ -67,6 +69,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public UserLoginResponse authenticateUser(UserLoginRequest request) {
         // 根据邮箱或用户名查找用户
         UserEntity user = userMapper.findByEmailOrName(request.getName())
@@ -89,6 +92,7 @@ public class UserServiceImpl implements UserService {
 
     //修改用户信息模块
     @Override
+    @Transactional
     public UserDTO updateUser(UserUpdateRequest request) {
         UserEntity user = userMapper.findById(request.getId())
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
@@ -104,6 +108,7 @@ public class UserServiceImpl implements UserService {
 
     //注销用户模块
     @Override
+    @Transactional
     public void deleteUserById(Long id) {
         if (!userMapper.existsById(id)) {
             throw new RuntimeException("用户不存在");
@@ -113,11 +118,13 @@ public class UserServiceImpl implements UserService {
 
     //验证用户信息模块
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByEmail(String email) {
         return userMapper.existsByEmail(email);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByPhone(String phone) {
         return userMapper.existsByPhone(phone);
     }

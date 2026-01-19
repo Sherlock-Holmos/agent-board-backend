@@ -1,17 +1,21 @@
-package com.holmes.provider8203.service.impl;
+package com.holmes.provider8202.service.impl;
 
-import com.holmes.provider8203.dto.request.UserCreateRequest;
-import com.holmes.provider8203.dto.request.UserLoginRequest;
-import com.holmes.provider8203.dto.request.UserUpdateRequest;
-import com.holmes.provider8203.dto.response.UserDTO;
-import com.holmes.provider8203.dto.response.UserLoginResponse;
-import com.holmes.provider8203.entity.UserEntity;
-import com.holmes.provider8203.mapper.UserMapper;
-import com.holmes.provider8203.service.UserService;
+import com.holmes.provider8202.dto.request.UserCreateRequest;
+import com.holmes.provider8202.dto.request.UserLoginRequest;
+import com.holmes.provider8202.dto.request.UserUpdateRequest;
+import com.holmes.provider8202.dto.response.UserDTO;
+import com.holmes.provider8202.dto.response.UserLoginResponse;
+import com.holmes.provider8202.entity.UserEntity;
+import com.holmes.provider8202.exception.EmailAlreadyExistsException;
+import com.holmes.provider8202.mapper.UserMapper;
+import com.holmes.provider8202.service.UserService;
+import com.holmes.provider8202.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -20,13 +24,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
+    private final JwtUtil jwtUtil;
 
     //注册用户模块
     @Override
-    public UserDTO createUser(UserCreateRequest request) {
+    @Transactional
+   public UserDTO createUser(UserCreateRequest request) {
         // 检查邮箱是否已存在
-        if (existsByEmail(request.getEmail())) {
-            throw new RuntimeException("邮箱已被注册");
+        if (userMapper.existsByEmail(request.getEmail())) {
+            throw new EmailAlreadyExistsException(request.getEmail());
         }
 
         UserEntity user = new UserEntity();
@@ -35,7 +41,7 @@ public class UserServiceImpl implements UserService {
         user.setPhone(request.getPhone());
 
         // 密码加密存储
-        user.setPassword(DigestUtils.md5DigestAsHex(request.getPassword().getBytes()));
+        user.setPassword(DigestUtils.md5DigestAsHex(request.getPassword().getBytes(StandardCharsets.UTF_8)));
 
         // 设置创建和更新时间
         LocalDateTime createTime = LocalDateTime.now();
@@ -47,6 +53,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDTO getUserById(Long id) {
         UserEntity user = userMapper.findById(id)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
@@ -54,6 +61,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserDTO> getAllUsers() {
         return userMapper.findAll().stream()
                 .map(this::convertToDTO)
@@ -61,28 +69,30 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public UserLoginResponse authenticateUser(UserLoginRequest request) {
         // 根据邮箱或用户名查找用户
         UserEntity user = userMapper.findByEmailOrName(request.getName())
-                .orElseThrow(() -> new RuntimeException("用户不存在或密码错误"));
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
 
         // 验证密码
-        String encryptedPassword = DigestUtils.md5DigestAsHex(request.getPassword().getBytes());
+        String encryptedPassword = DigestUtils.md5DigestAsHex(request.getPassword().getBytes(StandardCharsets.UTF_8));
         if (!user.getPassword().equals(encryptedPassword)) {
-            throw new RuntimeException("用户不存在或密码错误");
+            throw new RuntimeException("密码错误");
         }
 
         // 生成登录响应（这里可以加入JWT token生成逻辑）
         UserLoginResponse response = new UserLoginResponse();
         response.setUser(convertToDTO(user));
-        response.setToken(generateToken(user)); // 需要实现token生成逻辑
-        response.setExpiresIn(3600L); // 1小时过期
+        response.setToken(generateToken(user));
+        response.setExpiresIn(3600L);
 
         return response;
     }
 
     //修改用户信息模块
     @Override
+    @Transactional
     public UserDTO updateUser(UserUpdateRequest request) {
         UserEntity user = userMapper.findById(request.getId())
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
@@ -98,6 +108,7 @@ public class UserServiceImpl implements UserService {
 
     //注销用户模块
     @Override
+    @Transactional
     public void deleteUserById(Long id) {
         if (!userMapper.existsById(id)) {
             throw new RuntimeException("用户不存在");
@@ -107,11 +118,13 @@ public class UserServiceImpl implements UserService {
 
     //验证用户信息模块
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByEmail(String email) {
         return userMapper.existsByEmail(email);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByPhone(String phone) {
         return userMapper.existsByPhone(phone);
     }
@@ -128,8 +141,6 @@ public class UserServiceImpl implements UserService {
     }
 
     private String generateToken(UserEntity user) {
-        // 实现JWT token生成逻辑
-        // 这里返回模拟token，实际项目中应该使用JWT等安全机制
-        return "mock_jwt_token_" + user.getId() + "_" + System.currentTimeMillis();
+        return jwtUtil.generateToken(user.getId(), user.getName());
     }
 }

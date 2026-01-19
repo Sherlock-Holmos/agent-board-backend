@@ -8,7 +8,6 @@ import java.util.Optional;
 
 @Mapper
 public interface UserMapper {
-
     /**
      * 插入新用户
      *

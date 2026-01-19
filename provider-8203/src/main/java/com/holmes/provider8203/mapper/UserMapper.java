@@ -1,6 +1,6 @@
-package com.holmes.provider8203.mapper;
+package com.holmes.provider8202.mapper;
 
-import com.holmes.provider8203.entity.UserEntity;
+import com.holmes.provider8202.entity.UserEntity;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
@@ -8,32 +8,28 @@ import java.util.Optional;
 
 @Mapper
 public interface UserMapper {
-
     /**
      * 插入新用户
      *
      * @param user 用户实体
-     * @return 影响的行数
      */
     @Insert("INSERT INTO user(name, email, phone, password, create_time, update_time) " +
             "VALUES(#{name}, #{email}, #{phone}, #{password}, #{createTime}, #{updateTime})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
-    int insert(UserEntity user);
+    void insert(UserEntity user);
 
     /**
      * 根据ID删除用户
      *
      * @param id 用户ID
-     * @return 影响的行数
      */
     @Delete("DELETE FROM user WHERE id = #{id}")
-    int deleteById(@Param("id") Long id);
+    void deleteById(@Param("id") Long id);
 
     /**
      * 更新用户信息
      *
      * @param user 用户实体
-     * @return 影响的行数
      */
     @Update("UPDATE user SET " +
             "name = #{name}, " +
@@ -42,7 +38,7 @@ public interface UserMapper {
             "password = #{password}, " +
             "update_time = #{updateTime} " +
             "WHERE id = #{id}")
-    int update(UserEntity user);
+    void update(UserEntity user);
 
     /**
      * 根据ID查询用户
@@ -61,6 +57,17 @@ public interface UserMapper {
             @Result(column = "update_time", property = "updateTime")
     })
     Optional<UserEntity> findById(@Param("id") Long id);
+
+
+    /**     * 根据用户名查询用户
+     *
+     * @param name 用户名
+     * @return 用户实体（Optional包装）
+     */
+    @Select("SELECT id, name, email, phone, password, create_time, update_time FROM user WHERE name = #{name}")
+    @ResultMap("userResultMap")
+    // 复用上面的结果映射
+    Optional<UserEntity> findByName(@Param("name") String name);
 
     /**
      * 根据邮箱查询用户

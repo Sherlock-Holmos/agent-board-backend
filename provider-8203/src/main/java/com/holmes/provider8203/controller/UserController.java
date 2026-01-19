@@ -1,17 +1,19 @@
-package com.holmes.provider8203.controller;
+package com.holmes.provider8202.controller;
 
-import com.holmes.provider8203.dto.request.UserCreateRequest;
-import com.holmes.provider8203.dto.request.UserLoginRequest;
-import com.holmes.provider8203.dto.request.UserUpdateRequest;
-import com.holmes.provider8203.dto.response.UserDTO;
-import com.holmes.provider8203.dto.response.UserLoginResponse;
-import com.holmes.provider8203.service.UserService;
+import com.holmes.provider8202.dto.request.UserCreateRequest;
+import com.holmes.provider8202.dto.request.UserLoginRequest;
+import com.holmes.provider8202.dto.request.UserUpdateRequest;
+import com.holmes.provider8202.dto.response.ApiResponse;
+import com.holmes.provider8202.dto.response.UserDTO;
+import com.holmes.provider8202.dto.response.UserLoginResponse;
+import com.holmes.provider8202.service.UserService;
+import com.holmes.provider8202.utils.JwtUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -19,10 +21,10 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/provider/users")
+@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class UserController {
-
+    //端口测试模块
     @Value("${server.port}")
     private String port;
 
@@ -43,15 +45,16 @@ public class UserController {
 
     private final DiscoveryClient discoveryClient;
     private final UserService userService;
+    private final HttpServletRequest request;
 
-    // 服务发现端点（保持不变）
-    // http://localhost:10002/users/discovery
+    // 服务发现端点
+    // http://localhost:8202/users/discovery
     @GetMapping("/discovery")
     public String getDiscoveryInfo() {
         List<String> services = discoveryClient.getServices();
         System.out.println("***** Registered services: " + services);
 
-        List<ServiceInstance> instances = discoveryClient.getInstances("provider-10002");
+        List<ServiceInstance> instances = discoveryClient.getInstances("provider-8202");
         for (ServiceInstance instance : instances) {
             System.out.println(instance.getServiceId() + ", " + instance.getHost() + ", "
                     + instance.getPort() + ", " + instance.getUri());
@@ -59,89 +62,150 @@ public class UserController {
         return "Registered services: " + services + " | Current instance: " + instances;
     }
 
-    // 用户注册 - 创建用户资源
-    // http://localhost:10002/users
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Result<UserDTO> createUser(@Valid @RequestBody UserCreateRequest request) {
+    /**
+     * 用户注册
+     */
+    @PostMapping("/register")
+    public ApiResponse<UserDTO> createUser(@Valid @RequestBody UserCreateRequest request) {
         UserDTO userDTO = userService.createUser(request);
-        return Result.success("用户注册成功", userDTO);
+        return ApiResponse.created("用户注册成功", userDTO)
+                .toBuilder()
+                .path(this.request.getRequestURI())
+                .build();
     }
 
-    // 根据ID获取用户信息
-    // http://localhost:10002/users/{id}
-    @GetMapping("/{id}")
-    public Result<UserDTO> getUserById(@PathVariable("id") Long id) {
+    /**
+     * 根据ID获取用户信息
+     */
+    @GetMapping("/id/{id}")
+    public ApiResponse<UserDTO> getUserById(@PathVariable("id") Long id) {
         UserDTO userDTO = userService.getUserById(id);
-        return Result.success(userDTO);
+        return ApiResponse.success(userDTO)
+                .toBuilder()
+                .path(request.getRequestURI())
+                .build();
     }
 
-    // 用户登录
-    // http://localhost:10002/users/login
+    /**
+     * 用户登录
+     * request用户名（邮箱或name）和密码
+     * response返回登录成功后的用户信息和token
+     */
     @PostMapping("/login")
-    public Result<UserLoginResponse> login(@Valid @RequestBody UserLoginRequest request) {
-        // 调用Service层进行身份验证
+    public ApiResponse<UserLoginResponse> login(@Valid @RequestBody UserLoginRequest request) {
         UserLoginResponse loginResponse = userService.authenticateUser(request);
-        return Result.success("登录成功", loginResponse);
+        return ApiResponse.success("登录成功", loginResponse)
+                .toBuilder()
+                .path(this.request.getRequestURI())
+                .build();
     }
 
-    // 获取当前用户信息（需要认证）
-    // http://localhost:10002/users/me
+    /**
+     * 获取当前用户信息
+     */
     @GetMapping("/me")
-    public Result<UserDTO> getCurrentUserInfo(
+    public ApiResponse<UserDTO> getCurrentUserInfo(
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        // 在实际项目中，这里会从JWT token或SecurityContext中获取当前用户ID
-        // 此处为示例逻辑，你需要根据实际认证方案进行调整
+
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return Result.error(401, "未提供有效的认证信息");
+            return ApiResponse.<UserDTO>error(401, "未提供有效的认证信息", "UNAUTHORIZED")
+                    .toBuilder()
+                    .path(request.getRequestURI())
+                    .build();
         }
 
-        // 模拟从token中解析用户ID（实际项目应使用JWT解析等机制）
         Long currentUserId = extractUserIdFromToken(authHeader.substring(7));
         UserDTO currentUser = userService.getUserById(currentUserId);
 
-        return Result.success(currentUser);
+        return ApiResponse.success(currentUser)
+                .toBuilder()
+                .path(request.getRequestURI())
+                .build();
     }
 
-    // 更新用户信息
-    // http://localhost:10002/users
-    @PutMapping
-    public Result<UserDTO> updateUserInfo(@Valid @RequestBody UserUpdateRequest request,
-                                          @RequestHeader("Authorization") String authHeader) {
-        // 获取当前用户ID（从认证信息中）
-        Long currentUserId = extractUserIdFromToken(authHeader.substring(7));
+    /**
+     * 更新用户信息
+     */
+    @PutMapping("/update")
+    public ApiResponse<UserDTO> updateUserInfo(
+            @Valid @RequestBody UserUpdateRequest request,
+            @RequestHeader("Authorization") String authHeader) {
 
+        Long currentUserId = extractUserIdFromToken(authHeader.substring(7));
         UserDTO updatedUser = userService.updateUser(request);
-        return Result.success("用户信息更新成功", updatedUser);
+
+        return ApiResponse.success("用户信息更新成功", updatedUser)
+                .toBuilder()
+                .path(this.request.getRequestURI())
+                .build();
     }
 
-    // 辅助方法：从token中提取用户ID（需要根据你的JWT实现进行调整）
-    //
+    // 注入 JwtUtil 用于Token处理
+    private final JwtUtil jwtUtil;
+    /**
+     * 从JWT Token中提取用户ID
+     */
     private Long extractUserIdFromToken(String token) {
-        // 这里是示例实现，实际应该使用JWT解析库来解析token并获取用户ID
         try {
-            // 示例：假设token包含用户ID信息
-            // 实际项目中应使用JwtUtil等工具类解析
-            return 1L; // 返回示例用户ID
+            if (!jwtUtil.validateToken(token)) {
+                throw new RuntimeException("Token已过期或无效");
+            }
+            return jwtUtil.getUserIdFromToken(token);
         } catch (Exception e) {
-            throw new RuntimeException("无效的认证token");
+            throw new RuntimeException("无效的认证token: " + e.getMessage());
         }
     }
 
-    // 删除用户（扩展功能）
-    // http://localhost:10002/users/{id}
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Result<Void> deleteUser(@PathVariable("id") Long id,
-                                   @RequestHeader("Authorization") String authHeader) {
-        Long currentUserId = extractUserIdFromToken(authHeader.substring(7));
+    /**
+     * 删除用户
+     */
+    @DeleteMapping("/delete/{id}")
+    public ApiResponse<Object> deleteUser(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            HttpServletRequest request) { // 需要注入 HttpServletRequest 来获取 path
 
-        // 权限检查：只能删除自己的账户或管理员权限
-        if (!currentUserId.equals(id)) {
-            return Result.error(403, "无权删除其他用户");
+        // 1. 检查 Authorization 头是否存在且格式正确
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ApiResponse.error(401, "认证信息缺失或格式错误", "UNAUTHORIZED")
+                    .toBuilder()
+                    .path(request.getRequestURI())
+                    .build();
         }
 
-        userService.deleteUserById(id);
-        return Result.success("用户删除成功", null);
+        // 2. 提取并验证Token
+        Long currentUserId;
+        try {
+            String jwtToken = authHeader.substring(7); // 移除 "Bearer " 前缀
+            currentUserId = extractUserIdFromToken(jwtToken);
+        } catch (Exception e) { // 捕获Token解析可能出现的异常
+            return ApiResponse.error(401, "无效的认证信息", "INVALID_TOKEN")
+                    .toBuilder()
+                    .path(request.getRequestURI())
+                    .build();
+        }
+
+        // 3. 权限检查
+        if (!currentUserId.equals(id)) {
+            return ApiResponse.error(403, "无权删除其他用户", "FORBIDDEN")
+                    .toBuilder()
+                    .path(request.getRequestURI())
+                    .build();
+        }
+
+        // 4. 执行删除操作
+        try {
+            userService.deleteUserById(id);
+            return ApiResponse.success("用户删除成功", null)
+                    .toBuilder()
+                    .path(request.getRequestURI())
+                    .build();
+        } catch (Exception e) {
+            // 处理删除过程中可能出现的业务异常
+            return ApiResponse.error(500, "删除用户失败", "INTERNAL_ERROR")
+                    .toBuilder()
+                    .path(request.getRequestURI())
+                    .build();
+        }
     }
 }

@@ -1,13 +1,13 @@
-package com.holmes.provider8201.controller;
+package com.holmes.provider8202.controller;
 
-import com.holmes.provider8201.dto.request.UserCreateRequest;
-import com.holmes.provider8201.dto.request.UserLoginRequest;
-import com.holmes.provider8201.dto.request.UserUpdateRequest;
-import com.holmes.provider8201.dto.response.ApiResponse;
-import com.holmes.provider8201.dto.response.UserDTO;
-import com.holmes.provider8201.dto.response.UserLoginResponse;
-import com.holmes.provider8201.service.UserService;
-import com.holmes.provider8201.utils.JwtUtil;
+import com.holmes.provider8202.dto.request.UserCreateRequest;
+import com.holmes.provider8202.dto.request.UserLoginRequest;
+import com.holmes.provider8202.dto.request.UserUpdateRequest;
+import com.holmes.provider8202.dto.response.ApiResponse;
+import com.holmes.provider8202.dto.response.UserDTO;
+import com.holmes.provider8202.dto.response.UserLoginResponse;
+import com.holmes.provider8202.service.UserService;
+import com.holmes.provider8202.utils.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,13 +48,13 @@ public class UserController {
     private final HttpServletRequest request;
 
     // 服务发现端点
-    // http://localhost:8201/users/discovery
+    // http://localhost:8202/users/discovery
     @GetMapping("/discovery")
     public String getDiscoveryInfo() {
         List<String> services = discoveryClient.getServices();
         System.out.println("***** Registered services: " + services);
 
-        List<ServiceInstance> instances = discoveryClient.getInstances("provider-8201");
+        List<ServiceInstance> instances = discoveryClient.getInstances("provider-8202");
         for (ServiceInstance instance : instances) {
             System.out.println(instance.getServiceId() + ", " + instance.getHost() + ", "
                     + instance.getPort() + ", " + instance.getUri());
