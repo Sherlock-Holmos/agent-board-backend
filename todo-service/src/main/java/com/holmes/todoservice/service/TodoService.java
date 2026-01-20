@@ -57,4 +57,9 @@ public interface TodoService {
      * 恢复已删除的待办事项
      */
     void restoreTodo(Long id, Long userId);
+
+    /**
+     * 彻底删除待办事项
+     */
+    void hardDeleteTodo(Long id, Long userId);
 }

@@ -20,7 +20,7 @@ public class Todo {
 
     // 状态
     private Boolean completed = false;  // 是否完成
-    private String priority = "MEDIUM"; // 优先级
+    private String priority = "P4"; // 优先级 (P1/P2/P3/P4)
 
     // 时间
     private LocalDate dueDate;          // 截止日期

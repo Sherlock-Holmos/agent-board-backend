@@ -20,7 +20,7 @@ public class TodoTools {
         this.todoServiceClient = todoServiceClient;
     }
 
-    @Tool("创建待办。参数: userId, title, description, dueDate(yyyy-MM-dd), listName, tags(逗号分隔), priority(LOW|MEDIUM|HIGH)")
+    @Tool("创建待办。参数: userId, title, description, dueDate(yyyy-MM-dd), listName, tags(逗号分隔), priority(P1|P2|P3|P4)")
     public String createTodo(Long userId,
                              String title,
                              String description,
@@ -33,7 +33,7 @@ public class TodoTools {
         request.setDescription(description);
         request.setListName(isBlank(listName) ? "收集箱" : listName);
         request.setTags(tags);
-        request.setPriority(isBlank(priority) ? "MEDIUM" : priority);
+        request.setPriority(isBlank(priority) ? "P4" : priority);
         request.setDueDate(parseDate(dueDate));
         TodoItem todo = todoServiceClient.createTodo(request, userId);
         return formatTodo(todo);

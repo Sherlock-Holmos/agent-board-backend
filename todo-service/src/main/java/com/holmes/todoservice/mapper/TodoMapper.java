@@ -23,6 +23,12 @@ public interface TodoMapper {
     @Update("UPDATE todo SET deleted=true, updated_at=NOW() WHERE id=#{id} AND user_id=#{userId}")
     int softDelete(@Param("id") Long id, @Param("userId") Long userId);
 
+        @Update("UPDATE todo SET deleted=false, updated_at=NOW() WHERE id=#{id} AND user_id=#{userId}")
+        int restore(@Param("id") Long id, @Param("userId") Long userId);
+
+        @Delete("DELETE FROM todo WHERE id=#{id} AND user_id=#{userId}")
+        int hardDelete(@Param("id") Long id, @Param("userId") Long userId);
+
     @Select("SELECT * FROM todo WHERE id=#{id} AND user_id=#{userId} AND deleted=false")
     Optional<Todo> selectById(@Param("id") Long id, @Param("userId") Long userId);
 

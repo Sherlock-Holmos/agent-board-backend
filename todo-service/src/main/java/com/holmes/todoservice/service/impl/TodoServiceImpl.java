@@ -221,9 +221,12 @@ public class TodoServiceImpl implements TodoService {
         }
 
         // 恢复待办
-        todo.setDeleted(false);
-        todo.setUpdatedAt(LocalDateTime.now());
-        todoMapper.update(todo);
+        todoMapper.restore(id, userId);
+    }
+
+    @Override
+    public void hardDeleteTodo(Long id, Long userId) {
+        todoMapper.hardDelete(id, userId);
     }
 
     // 统计

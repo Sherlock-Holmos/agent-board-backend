@@ -63,9 +63,15 @@ public class TodoController {
     // 恢复已删除的待办
     @PostMapping("/{id}/restore")
     public ResponseEntity<Void> restoreTodo(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId) {
-        // 这个方法需要在Service中实现
-        // todoService.restoreTodo(id, userId);
+        todoService.restoreTodo(id, userId);
         return ResponseEntity.ok().build();
+    }
+
+    // 彻底删除待办
+    @DeleteMapping("/{id}/hard-delete")
+    public ResponseEntity<Void> hardDeleteTodo(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId) {
+        todoService.hardDeleteTodo(id, userId);
+        return ResponseEntity.noContent().build();
     }
 
     // 获取所有待办
