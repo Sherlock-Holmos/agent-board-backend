@@ -11,13 +11,14 @@ import java.util.Optional;
 public interface TodoMapper {
 
     // 基础CRUD
-        @Insert("INSERT INTO todo (user_id, list_id, title, description, list_name, tags, completed, priority, due_date, created_at, updated_at, deleted) " +
-            "VALUES (#{userId}, #{listId}, #{title}, #{description}, #{listName}, #{tags}, #{completed}, #{priority}, #{dueDate}, #{createdAt}, #{updatedAt}, #{deleted})")
+        @Insert("INSERT INTO todo (user_id, list_id, title, description, list_name, tags, completed, priority, due_date, estimated_minutes, effort_level, context, location, energy_required, deadline_strict, importance_weight, created_at, updated_at, deleted) " +
+            "VALUES (#{userId}, #{listId}, #{title}, #{description}, #{listName}, #{tags}, #{completed}, #{priority}, #{dueDate}, #{estimatedMinutes}, #{effortLevel}, #{context}, #{location}, #{energyRequired}, #{deadlineStrict}, #{importanceWeight}, #{createdAt}, #{updatedAt}, #{deleted})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Todo todo);
 
         @Update("UPDATE todo SET list_id=#{listId}, title=#{title}, description=#{description}, list_name=#{listName}, tags=#{tags}, completed=#{completed}, " +
-            "priority=#{priority}, due_date=#{dueDate}, updated_at=#{updatedAt} WHERE id=#{id} AND user_id=#{userId}")
+            "priority=#{priority}, due_date=#{dueDate}, estimated_minutes=#{estimatedMinutes}, effort_level=#{effortLevel}, context=#{context}, location=#{location}, " +
+            "energy_required=#{energyRequired}, deadline_strict=#{deadlineStrict}, importance_weight=#{importanceWeight}, updated_at=#{updatedAt} WHERE id=#{id} AND user_id=#{userId}")
     int update(Todo todo);
 
     @Update("UPDATE todo SET deleted=true, updated_at=NOW() WHERE id=#{id} AND user_id=#{userId}")

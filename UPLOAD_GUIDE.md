@@ -15,8 +15,6 @@
 │   ├── eureka-8002/
 │   ├── eureka-8003/
 │   ├── provider-8201/
-│   ├── provider-8202/
-│   ├── provider-8203/
 │   ├── todo-service/
 │   ├── ai-service/
 │   └── api-gateway/

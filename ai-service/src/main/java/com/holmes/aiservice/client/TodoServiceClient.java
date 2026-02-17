@@ -1,5 +1,6 @@
 package com.holmes.aiservice.client;
 
+import com.holmes.aiservice.dto.ProfileSummaryUpdateRequest;
 import com.holmes.aiservice.dto.TodoCreateRequest;
 import com.holmes.aiservice.dto.TodoItem;
 import com.holmes.aiservice.dto.TodoUpdateRequest;
@@ -156,6 +157,17 @@ public class TodoServiceClient {
                 new ParameterizedTypeReference<>() {}
         );
         return response.getBody();
+    }
+
+    public void updateRecentProfileSummary(Long userId, String summary) {
+        ProfileSummaryUpdateRequest request = new ProfileSummaryUpdateRequest(summary);
+        HttpEntity<ProfileSummaryUpdateRequest> entity = new HttpEntity<>(request, headers(userId));
+        restTemplate.exchange(
+                baseUrl + "/agent/profile/recent/summary",
+                HttpMethod.PUT,
+                entity,
+                Void.class
+        );
     }
 
     private HttpHeaders headers(Long userId) {

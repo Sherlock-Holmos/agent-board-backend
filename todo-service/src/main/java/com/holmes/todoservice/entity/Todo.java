@@ -23,6 +23,15 @@ public class Todo {
     private Boolean completed = false;  // 是否完成
     private String priority = "P4"; // 优先级 (P1/P2/P3/P4)
 
+    // Agent 规划属性
+    private Integer estimatedMinutes;
+    private String effortLevel;
+    private String context;
+    private String location;
+    private String energyRequired;
+    private Boolean deadlineStrict = false;
+    private Double importanceWeight = 0.0;
+
     // 时间
     private LocalDate dueDate;          // 截止日期
     private LocalDateTime createdAt = LocalDateTime.now();

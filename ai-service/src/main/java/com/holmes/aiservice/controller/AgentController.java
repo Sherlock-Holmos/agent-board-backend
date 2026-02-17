@@ -1,7 +1,10 @@
 package com.holmes.aiservice.controller;
 
 import com.holmes.aiservice.agent.TodoAgent;
+import com.holmes.aiservice.client.TodoServiceClient;
 import com.holmes.aiservice.dto.AgentRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,10 +16,14 @@ import java.util.Map;
 @RequestMapping("/agent")
 public class AgentController {
 
-    private final TodoAgent todoAgent;
+    private static final Logger logger = LoggerFactory.getLogger(AgentController.class);
 
-    public AgentController(TodoAgent todoAgent) {
+    private final TodoAgent todoAgent;
+    private final TodoServiceClient todoServiceClient;
+
+    public AgentController(TodoAgent todoAgent, TodoServiceClient todoServiceClient) {
         this.todoAgent = todoAgent;
+        this.todoServiceClient = todoServiceClient;
     }
 
     @PostMapping("/execute")
@@ -47,6 +54,14 @@ public class AgentController {
             response.put("response", result.response());
             response.put("profile", result.profile());
             response.put("status", "success");
+
+            if (result.profile() != null && !result.profile().trim().isEmpty()) {
+                try {
+                    todoServiceClient.updateRecentProfileSummary(userId, result.profile());
+                } catch (Exception ex) {
+                    logger.warn("Failed to persist profile summary for userId={}", userId, ex);
+                }
+            }
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {

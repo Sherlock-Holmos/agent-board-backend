@@ -27,6 +27,7 @@ import com.holmes.todoservice.mapper.ReminderMapper;
 import com.holmes.todoservice.mapper.RecurrenceRuleMapper;
 import com.holmes.todoservice.mapper.AttachmentMapper;
 import com.holmes.todoservice.mapper.ActivityLogMapper;
+import com.holmes.todoservice.service.AgentPlanningService;
 import com.holmes.todoservice.service.TodoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -52,6 +53,7 @@ public class TodoServiceImpl implements TodoService {
     private final RecurrenceRuleMapper recurrenceRuleMapper;
     private final AttachmentMapper attachmentMapper;
     private final ActivityLogMapper activityLogMapper;
+    private final AgentPlanningService agentPlanningService;
 
     // 基础CRUD
     @Override
@@ -161,7 +163,12 @@ public class TodoServiceImpl implements TodoService {
     @Override
     public Todo markAsCompleted(Long id, Long userId) {
         todoMapper.markAsCompleted(id, userId);
-        return getTodoById(id, userId);
+        Todo todo = getTodoById(id, userId);
+        if (todo.getEstimatedMinutes() != null) {
+            String payload = "{\"defaultTaskDuration\":" + todo.getEstimatedMinutes() + "}";
+            agentPlanningService.updateRecentProfileFromSignal(userId, "todo_completed", payload);
+        }
+        return todo;
     }
 
     @Override
@@ -237,6 +244,27 @@ public class TodoServiceImpl implements TodoService {
         }
         if (request.getDueDate() != null) {
             existingTodo.setDueDate(request.getDueDate());
+        }
+        if (request.getEstimatedMinutes() != null) {
+            existingTodo.setEstimatedMinutes(request.getEstimatedMinutes());
+        }
+        if (request.getEffortLevel() != null) {
+            existingTodo.setEffortLevel(request.getEffortLevel());
+        }
+        if (request.getContext() != null) {
+            existingTodo.setContext(request.getContext());
+        }
+        if (request.getLocation() != null) {
+            existingTodo.setLocation(request.getLocation());
+        }
+        if (request.getEnergyRequired() != null) {
+            existingTodo.setEnergyRequired(request.getEnergyRequired());
+        }
+        if (request.getDeadlineStrict() != null) {
+            existingTodo.setDeadlineStrict(request.getDeadlineStrict());
+        }
+        if (request.getImportanceWeight() != null) {
+            existingTodo.setImportanceWeight(request.getImportanceWeight());
         }
 
         if (!StringUtils.hasText(existingTodo.getListName())) {
@@ -482,6 +510,7 @@ public class TodoServiceImpl implements TodoService {
         log.setPayload(toJsonPayload(request.getPayload()));
         log.setCreatedAt(LocalDateTime.now());
         activityLogMapper.insert(log);
+        agentPlanningService.updateRecentProfileFromSignal(userId, request.getAction(), request.getPayload());
         return log;
     }
 
