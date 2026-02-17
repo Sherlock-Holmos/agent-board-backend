@@ -1,6 +1,7 @@
 package com.holmes.aiservice.agent;
 
 import com.holmes.aiservice.agent.tools.TodoTools;
+import com.holmes.aiservice.knowledge.KnowledgeBaseService;
 import com.holmes.aiservice.memory.ProfileService;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatLanguageModel;
@@ -23,6 +24,7 @@ public class TodoAgent {
             你必须优先使用工具来完成增删改查和管理待办数据，不要编造数据。
             需要日期时，统一输出和调用工具的日期格式为 yyyy-MM-dd。
             用户ID会在用户消息中提供，只用于调用工具，不要在回复中暴露。
+            禁止生成或执行SQL，只能使用工具调用服务API。
             如果用户指令不明确，先向用户提出一个澄清问题。
             回复必须简洁，直给结果，不要添加无关建议或额外说明。
             除非用户明确要求分析/规划，否则不要输出长段落或列表。
@@ -38,14 +40,19 @@ public class TodoAgent {
 
     private final Agent agent;
     private final ProfileService profileService;
+    private final KnowledgeBaseService knowledgeBaseService;
 
-    public TodoAgent(ChatLanguageModel model, TodoTools todoTools, ProfileService profileService) {
+    public TodoAgent(ChatLanguageModel model,
+                     TodoTools todoTools,
+                     ProfileService profileService,
+                     KnowledgeBaseService knowledgeBaseService) {
         this.agent = AiServices.builder(Agent.class)
                 .chatLanguageModel(model)
                 .tools(todoTools)
                 .chatMemory(MessageWindowChatMemory.withMaxMessages(20))
                 .build();
         this.profileService = profileService;
+        this.knowledgeBaseService = knowledgeBaseService;
     }
 
     public record AgentResult(String response, String profile) {
@@ -59,9 +66,11 @@ public class TodoAgent {
         long totalStart = System.nanoTime();
         String profile = profileProvided ? profileSummary : profileService.getSummary(userId);
         String today = LocalDate.now().toString();
+        String knowledge = buildKnowledgeBlock(userQuery);
         String prompt = "用户ID: " + userId + "\n"
             + "当前日期: " + today + "\n"
             + "用户画像: " + (isBlank(profile) ? "暂无" : profile) + "\n"
+            + knowledge
             + userQuery;
 
         long llmStart = System.nanoTime();
@@ -95,5 +104,18 @@ public class TodoAgent {
 
     private long nanosToMs(long nanos) {
         return nanos / 1_000_000L;
+    }
+
+    private String buildKnowledgeBlock(String query) {
+        java.util.List<String> snippets = knowledgeBaseService.retrieve(query, 3);
+        if (snippets.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder();
+        builder.append("参考资料(仅用于工具调用与字段约束，禁止生成SQL):\n");
+        for (String snippet : snippets) {
+            builder.append(snippet).append("\n---\n");
+        }
+        return builder.toString();
     }
 }
