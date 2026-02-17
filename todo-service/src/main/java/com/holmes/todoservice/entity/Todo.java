@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 public class Todo {
     private Long id;
     private Long userId;
+    private Long listId;
 
     // 基础信息
     private String title;

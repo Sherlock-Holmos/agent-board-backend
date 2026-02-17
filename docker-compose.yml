@@ -1,0 +1,174 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: mybatis_demo
+      MYSQL_USER: Holmes
+      MYSQL_PASSWORD: 000000
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  eureka-8001:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: eureka-8001
+    container_name: eureka-8001
+    ports:
+      - "8001:8001"
+    environment:
+      - SPRING_PROFILES_ACTIVE=cluster
+    networks:
+      - todo-network
+    depends_on:
+      - eureka-8002
+      - eureka-8003
+
+  eureka-8002:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: eureka-8002
+    container_name: eureka-8002
+    ports:
+      - "8002:8002"
+    networks:
+      - todo-network
+    depends_on:
+      - eureka-8003
+
+  eureka-8003:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: eureka-8003
+    container_name: eureka-8003
+    ports:
+      - "8003:8003"
+    networks:
+      - todo-network
+
+  provider-8201:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: provider-8201
+    container_name: provider-8201
+    ports:
+      - "8201:8201"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/mybatis_demo?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=Holmes
+      - SPRING_DATASOURCE_PASSWORD=000000
+    networks:
+      - todo-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-8001:
+        condition: service_started
+      eureka-8002:
+        condition: service_started
+      eureka-8003:
+        condition: service_started
+
+  todo-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: todo-service
+    container_name: todo-service
+    ports:
+      - "8211:8211"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/mybatis_demo?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=Holmes
+      - SPRING_DATASOURCE_PASSWORD=000000
+    networks:
+      - todo-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-8001:
+        condition: service_started
+      eureka-8002:
+        condition: service_started
+      eureka-8003:
+        condition: service_started
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: ai-service
+    container_name: ai-service
+    ports:
+      - "8221:8221"
+    environment:
+      - TODO_SERVICE_BASE_URL=http://todo-service:8211
+    networks:
+      - todo-network
+    depends_on:
+      - todo-service
+      - eureka-8001
+      - eureka-8002
+      - eureka-8003
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    networks:
+      - todo-network
+    depends_on:
+      - eureka-8001
+      - eureka-8002
+      - eureka-8003
+      - provider-8201
+      - provider-8202
+      - provider-8203
+      - todo-service
+      - ai-service
+
+  frontend:
+    build:
+      context: ../todo-board
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "80:80"
+    networks:
+      - todo-network
+    depends_on:
+      - api-gateway
+
+networks:
+  todo-network:
+    driver: bridge
+
+volumes:
+  mysql-data:

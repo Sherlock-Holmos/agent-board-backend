@@ -1,7 +1,21 @@
 package com.holmes.todoservice.controller;
 
 import com.holmes.todoservice.dto.request.TodoUpdateRequest;
+import com.holmes.todoservice.dto.request.SubtaskCreateRequest;
+import com.holmes.todoservice.dto.request.SubtaskUpdateRequest;
+import com.holmes.todoservice.dto.request.ReminderCreateRequest;
+import com.holmes.todoservice.dto.request.ReminderUpdateRequest;
+import com.holmes.todoservice.dto.request.RecurrenceRuleCreateRequest;
+import com.holmes.todoservice.dto.request.RecurrenceRuleUpdateRequest;
+import com.holmes.todoservice.dto.request.AttachmentCreateRequest;
+import com.holmes.todoservice.dto.request.AttachmentUpdateRequest;
+import com.holmes.todoservice.dto.request.ActivityLogCreateRequest;
 import com.holmes.todoservice.entity.Todo;
+import com.holmes.todoservice.entity.Subtask;
+import com.holmes.todoservice.entity.Reminder;
+import com.holmes.todoservice.entity.RecurrenceRule;
+import com.holmes.todoservice.entity.Attachment;
+import com.holmes.todoservice.entity.ActivityLog;
 import com.holmes.todoservice.service.TodoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -231,5 +245,144 @@ public class TodoController {
     public ResponseEntity<Map<String, Object>> getTodoView(@RequestHeader("X-User-Id") Long userId) {
         Map<String, Object> view = todoService.getTodoView(userId);
         return ResponseEntity.ok(view);
+    }
+
+    // 子任务
+    @GetMapping("/{id}/subtasks")
+    public ResponseEntity<List<Subtask>> getSubtasks(@PathVariable("id") Long id,
+                                                     @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.getSubtasks(id, userId));
+    }
+
+    @PostMapping("/{id}/subtasks")
+    public ResponseEntity<Subtask> addSubtask(@PathVariable("id") Long id,
+                                              @RequestBody SubtaskCreateRequest request,
+                                              @RequestHeader("X-User-Id") Long userId) {
+        Subtask subtask = todoService.addSubtask(id, userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(subtask);
+    }
+
+    @PatchMapping("/{id}/subtasks/{subtaskId}")
+    public ResponseEntity<Subtask> updateSubtask(@PathVariable("id") Long id,
+                                                 @PathVariable("subtaskId") Long subtaskId,
+                                                 @RequestBody SubtaskUpdateRequest request,
+                                                 @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.updateSubtask(id, subtaskId, userId, request));
+    }
+
+    @DeleteMapping("/{id}/subtasks/{subtaskId}")
+    public ResponseEntity<Void> deleteSubtask(@PathVariable("id") Long id,
+                                              @PathVariable("subtaskId") Long subtaskId,
+                                              @RequestHeader("X-User-Id") Long userId) {
+        todoService.deleteSubtask(id, subtaskId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 提醒
+    @GetMapping("/{id}/reminders")
+    public ResponseEntity<List<Reminder>> getReminders(@PathVariable("id") Long id,
+                                                       @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.getReminders(id, userId));
+    }
+
+    @PostMapping("/{id}/reminders")
+    public ResponseEntity<Reminder> addReminder(@PathVariable("id") Long id,
+                                                @RequestBody ReminderCreateRequest request,
+                                                @RequestHeader("X-User-Id") Long userId) {
+        Reminder reminder = todoService.addReminder(id, userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(reminder);
+    }
+
+    @PatchMapping("/{id}/reminders/{reminderId}")
+    public ResponseEntity<Reminder> updateReminder(@PathVariable("id") Long id,
+                                                   @PathVariable("reminderId") Long reminderId,
+                                                   @RequestBody ReminderUpdateRequest request,
+                                                   @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.updateReminder(id, reminderId, userId, request));
+    }
+
+    @DeleteMapping("/{id}/reminders/{reminderId}")
+    public ResponseEntity<Void> deleteReminder(@PathVariable("id") Long id,
+                                               @PathVariable("reminderId") Long reminderId,
+                                               @RequestHeader("X-User-Id") Long userId) {
+        todoService.deleteReminder(id, reminderId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 重复规则
+    @GetMapping("/{id}/recurrence-rules")
+    public ResponseEntity<List<RecurrenceRule>> getRecurrenceRules(@PathVariable("id") Long id,
+                                                                   @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.getRecurrenceRules(id, userId));
+    }
+
+    @PostMapping("/{id}/recurrence-rules")
+    public ResponseEntity<RecurrenceRule> addRecurrenceRule(@PathVariable("id") Long id,
+                                                            @RequestBody RecurrenceRuleCreateRequest request,
+                                                            @RequestHeader("X-User-Id") Long userId) {
+        RecurrenceRule rule = todoService.addRecurrenceRule(id, userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(rule);
+    }
+
+    @PatchMapping("/{id}/recurrence-rules/{ruleId}")
+    public ResponseEntity<RecurrenceRule> updateRecurrenceRule(@PathVariable("id") Long id,
+                                                               @PathVariable("ruleId") Long ruleId,
+                                                               @RequestBody RecurrenceRuleUpdateRequest request,
+                                                               @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.updateRecurrenceRule(id, ruleId, userId, request));
+    }
+
+    @DeleteMapping("/{id}/recurrence-rules/{ruleId}")
+    public ResponseEntity<Void> deleteRecurrenceRule(@PathVariable("id") Long id,
+                                                     @PathVariable("ruleId") Long ruleId,
+                                                     @RequestHeader("X-User-Id") Long userId) {
+        todoService.deleteRecurrenceRule(id, ruleId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 附件
+    @GetMapping("/{id}/attachments")
+    public ResponseEntity<List<Attachment>> getAttachments(@PathVariable("id") Long id,
+                                                           @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.getAttachments(id, userId));
+    }
+
+    @PostMapping("/{id}/attachments")
+    public ResponseEntity<Attachment> addAttachment(@PathVariable("id") Long id,
+                                                    @RequestBody AttachmentCreateRequest request,
+                                                    @RequestHeader("X-User-Id") Long userId) {
+        Attachment attachment = todoService.addAttachment(id, userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(attachment);
+    }
+
+    @PatchMapping("/{id}/attachments/{attachmentId}")
+    public ResponseEntity<Attachment> updateAttachment(@PathVariable("id") Long id,
+                                                       @PathVariable("attachmentId") Long attachmentId,
+                                                       @RequestBody AttachmentUpdateRequest request,
+                                                       @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.updateAttachment(id, attachmentId, userId, request));
+    }
+
+    @DeleteMapping("/{id}/attachments/{attachmentId}")
+    public ResponseEntity<Void> deleteAttachment(@PathVariable("id") Long id,
+                                                 @PathVariable("attachmentId") Long attachmentId,
+                                                 @RequestHeader("X-User-Id") Long userId) {
+        todoService.deleteAttachment(id, attachmentId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 动态日志
+    @GetMapping("/{id}/activity-logs")
+    public ResponseEntity<List<ActivityLog>> getActivityLogs(@PathVariable("id") Long id,
+                                                             @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(todoService.getActivityLogs(id, userId));
+    }
+
+    @PostMapping("/{id}/activity-logs")
+    public ResponseEntity<ActivityLog> addActivityLog(@PathVariable("id") Long id,
+                                                      @RequestBody ActivityLogCreateRequest request,
+                                                      @RequestHeader("X-User-Id") Long userId) {
+        ActivityLog log = todoService.addActivityLog(id, userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(log);
     }
 }

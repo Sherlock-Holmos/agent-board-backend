@@ -1,7 +1,21 @@
 package com.holmes.todoservice.service;
 
 import com.holmes.todoservice.dto.request.TodoUpdateRequest;
+import com.holmes.todoservice.dto.request.SubtaskCreateRequest;
+import com.holmes.todoservice.dto.request.SubtaskUpdateRequest;
+import com.holmes.todoservice.dto.request.ReminderCreateRequest;
+import com.holmes.todoservice.dto.request.ReminderUpdateRequest;
+import com.holmes.todoservice.dto.request.RecurrenceRuleCreateRequest;
+import com.holmes.todoservice.dto.request.RecurrenceRuleUpdateRequest;
+import com.holmes.todoservice.dto.request.AttachmentCreateRequest;
+import com.holmes.todoservice.dto.request.AttachmentUpdateRequest;
+import com.holmes.todoservice.dto.request.ActivityLogCreateRequest;
 import com.holmes.todoservice.entity.Todo;
+import com.holmes.todoservice.entity.Subtask;
+import com.holmes.todoservice.entity.Reminder;
+import com.holmes.todoservice.entity.RecurrenceRule;
+import com.holmes.todoservice.entity.Attachment;
+import com.holmes.todoservice.entity.ActivityLog;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -62,4 +76,32 @@ public interface TodoService {
      * 彻底删除待办事项
      */
     void hardDeleteTodo(Long id, Long userId);
+
+    // 子任务
+    List<Subtask> getSubtasks(Long todoId, Long userId);
+    Subtask addSubtask(Long todoId, Long userId, SubtaskCreateRequest request);
+    Subtask updateSubtask(Long todoId, Long subtaskId, Long userId, SubtaskUpdateRequest request);
+    void deleteSubtask(Long todoId, Long subtaskId, Long userId);
+
+    // 提醒
+    List<Reminder> getReminders(Long todoId, Long userId);
+    Reminder addReminder(Long todoId, Long userId, ReminderCreateRequest request);
+    Reminder updateReminder(Long todoId, Long reminderId, Long userId, ReminderUpdateRequest request);
+    void deleteReminder(Long todoId, Long reminderId, Long userId);
+
+    // 重复规则
+    List<RecurrenceRule> getRecurrenceRules(Long todoId, Long userId);
+    RecurrenceRule addRecurrenceRule(Long todoId, Long userId, RecurrenceRuleCreateRequest request);
+    RecurrenceRule updateRecurrenceRule(Long todoId, Long ruleId, Long userId, RecurrenceRuleUpdateRequest request);
+    void deleteRecurrenceRule(Long todoId, Long ruleId, Long userId);
+
+    // 附件
+    List<Attachment> getAttachments(Long todoId, Long userId);
+    Attachment addAttachment(Long todoId, Long userId, AttachmentCreateRequest request);
+    Attachment updateAttachment(Long todoId, Long attachmentId, Long userId, AttachmentUpdateRequest request);
+    void deleteAttachment(Long todoId, Long attachmentId, Long userId);
+
+    // 动态日志
+    List<ActivityLog> getActivityLogs(Long todoId, Long userId);
+    ActivityLog addActivityLog(Long todoId, Long userId, ActivityLogCreateRequest request);
 }

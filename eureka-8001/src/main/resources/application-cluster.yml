@@ -1,8 +1,26 @@
+---
 spring:
-  profiles: cluster
+  config:
+    activate:
+      on-profile: "cluster"
+
 eureka:
   client:
+    enabled: true
+    register-with-eureka: true
+    fetch-registry: true
     service-url:
       defaultZone:
         - http://eureka-8002:8002/eureka/
         - http://eureka-8003:8003/eureka/
+    registry-fetch-interval-seconds: 10
+
+  instance:
+    hostname: eureka-8001
+    prefer-ip-address: false
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+  server:
+    enable-self-preservation: true
+    renewal-percent-threshold: 0.85

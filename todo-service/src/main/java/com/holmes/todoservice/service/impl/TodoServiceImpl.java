@@ -1,8 +1,32 @@
 package com.holmes.todoservice.service.impl;
 
 import com.holmes.todoservice.dto.request.TodoUpdateRequest;
+import com.holmes.todoservice.dto.request.SubtaskCreateRequest;
+import com.holmes.todoservice.dto.request.SubtaskUpdateRequest;
+import com.holmes.todoservice.dto.request.ReminderCreateRequest;
+import com.holmes.todoservice.dto.request.ReminderUpdateRequest;
+import com.holmes.todoservice.dto.request.RecurrenceRuleCreateRequest;
+import com.holmes.todoservice.dto.request.RecurrenceRuleUpdateRequest;
+import com.holmes.todoservice.dto.request.AttachmentCreateRequest;
+import com.holmes.todoservice.dto.request.AttachmentUpdateRequest;
+import com.holmes.todoservice.dto.request.ActivityLogCreateRequest;
 import com.holmes.todoservice.entity.Todo;
+import com.holmes.todoservice.entity.Tag;
+import com.holmes.todoservice.entity.TodoList;
+import com.holmes.todoservice.entity.Subtask;
+import com.holmes.todoservice.entity.Reminder;
+import com.holmes.todoservice.entity.RecurrenceRule;
+import com.holmes.todoservice.entity.Attachment;
+import com.holmes.todoservice.entity.ActivityLog;
+import com.holmes.todoservice.mapper.TagMapper;
+import com.holmes.todoservice.mapper.TodoListMapper;
 import com.holmes.todoservice.mapper.TodoMapper;
+import com.holmes.todoservice.mapper.TodoTagMapper;
+import com.holmes.todoservice.mapper.SubtaskMapper;
+import com.holmes.todoservice.mapper.ReminderMapper;
+import com.holmes.todoservice.mapper.RecurrenceRuleMapper;
+import com.holmes.todoservice.mapper.AttachmentMapper;
+import com.holmes.todoservice.mapper.ActivityLogMapper;
 import com.holmes.todoservice.service.TodoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,23 +44,40 @@ import java.util.stream.Collectors;
 public class TodoServiceImpl implements TodoService {
 
     private final TodoMapper todoMapper;
+    private final TodoListMapper todoListMapper;
+    private final TagMapper tagMapper;
+    private final TodoTagMapper todoTagMapper;
+    private final SubtaskMapper subtaskMapper;
+    private final ReminderMapper reminderMapper;
+    private final RecurrenceRuleMapper recurrenceRuleMapper;
+    private final AttachmentMapper attachmentMapper;
+    private final ActivityLogMapper activityLogMapper;
 
     // 基础CRUD
     @Override
     public Todo createTodo(Todo todo) {
-        if (!StringUtils.hasText(todo.getListName())) {
-            todo.setListName("收集箱");
-        }
+        String listName = normalizeListName(todo.getListName());
+        Long listId = ensureListId(todo.getUserId(), listName);
+        todo.setListName(listName);
+        todo.setListId(listId);
+        todo.setTags(normalizeTagsAsString(todo.getTags()));
         todo.setCreatedAt(LocalDateTime.now());
         todo.setUpdatedAt(LocalDateTime.now());
         todoMapper.insert(todo);
+        syncTodoTags(todo.getUserId(), todo.getId(), todo.getTags());
         return todo;
     }
 
     @Override
     public Todo updateTodo(Todo todo) {
+        String listName = normalizeListName(todo.getListName());
+        Long listId = ensureListId(todo.getUserId(), listName);
+        todo.setListName(listName);
+        todo.setListId(listId);
+        todo.setTags(normalizeTagsAsString(todo.getTags()));
         todo.setUpdatedAt(LocalDateTime.now());
         todoMapper.update(todo);
+        syncTodoTags(todo.getUserId(), todo.getId(), todo.getTags());
         return todo;
     }
 
@@ -90,7 +131,7 @@ public class TodoServiceImpl implements TodoService {
     // 清单操作
     @Override
     public List<String> getUserLists(Long userId) {
-        return todoMapper.selectListNames(userId);
+        return todoListMapper.selectNamesByUser(userId);
     }
 
     @Override
@@ -108,13 +149,7 @@ public class TodoServiceImpl implements TodoService {
     // 标签操作
     @Override
     public List<String> getUserTags(Long userId) {
-        List<Todo> todos = getAllTodos(userId);
-        return todos.stream()
-                .filter(t -> StringUtils.hasText(t.getTags()))
-                .flatMap(t -> Arrays.stream(t.getTags().split(",")))
-                .map(String::trim)
-                .distinct()
-                .collect(Collectors.toList());
+        return tagMapper.selectNamesByUser(userId);
     }
 
     @Override
@@ -186,10 +221,13 @@ public class TodoServiceImpl implements TodoService {
             existingTodo.setDescription(request.getDescription());
         }
         if (request.getListName() != null) {
-            existingTodo.setListName(request.getListName());
+            String listName = normalizeListName(request.getListName());
+            Long listId = ensureListId(userId, listName);
+            existingTodo.setListName(listName);
+            existingTodo.setListId(listId);
         }
         if (request.getTags() != null) {
-            existingTodo.setTags(request.getTags());
+            existingTodo.setTags(normalizeTagsAsString(request.getTags()));
         }
         if (request.getCompleted() != null) {
             existingTodo.setCompleted(request.getCompleted());
@@ -201,11 +239,23 @@ public class TodoServiceImpl implements TodoService {
             existingTodo.setDueDate(request.getDueDate());
         }
 
+        if (!StringUtils.hasText(existingTodo.getListName())) {
+            String listName = normalizeListName(existingTodo.getListName());
+            Long listId = ensureListId(userId, listName);
+            existingTodo.setListName(listName);
+            existingTodo.setListId(listId);
+        } else if (existingTodo.getListId() == null) {
+            existingTodo.setListId(ensureListId(userId, existingTodo.getListName()));
+        }
+
         // 设置更新时间
         existingTodo.setUpdatedAt(LocalDateTime.now());
 
         // 保存更新
         todoMapper.update(existingTodo);
+
+        // 同步标签关联
+        syncTodoTags(userId, existingTodo.getId(), existingTodo.getTags());
 
         return existingTodo;
     }
@@ -227,6 +277,226 @@ public class TodoServiceImpl implements TodoService {
     @Override
     public void hardDeleteTodo(Long id, Long userId) {
         todoMapper.hardDelete(id, userId);
+    }
+
+    @Override
+    public List<Subtask> getSubtasks(Long todoId, Long userId) {
+        getTodoById(todoId, userId);
+        return subtaskMapper.selectByTodoId(todoId);
+    }
+
+    @Override
+    public Subtask addSubtask(Long todoId, Long userId, SubtaskCreateRequest request) {
+        getTodoById(todoId, userId);
+        Subtask subtask = new Subtask();
+        subtask.setTodoId(todoId);
+        subtask.setTitle(request.getTitle());
+        subtask.setCompleted(request.getCompleted() != null ? request.getCompleted() : false);
+        subtask.setSortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0);
+        subtask.setCreatedAt(LocalDateTime.now());
+        subtask.setUpdatedAt(LocalDateTime.now());
+        subtask.setDeleted(false);
+        subtaskMapper.insert(subtask);
+        return subtask;
+    }
+
+    @Override
+    public Subtask updateSubtask(Long todoId, Long subtaskId, Long userId, SubtaskUpdateRequest request) {
+        getTodoById(todoId, userId);
+        Subtask existing = subtaskMapper.selectById(subtaskId, todoId)
+                .orElseThrow(() -> new RuntimeException("子任务不存在"));
+        if (request.getTitle() != null) {
+            existing.setTitle(request.getTitle());
+        }
+        if (request.getCompleted() != null) {
+            existing.setCompleted(request.getCompleted());
+        }
+        if (request.getSortOrder() != null) {
+            existing.setSortOrder(request.getSortOrder());
+        }
+        existing.setUpdatedAt(LocalDateTime.now());
+        subtaskMapper.update(existing);
+        return existing;
+    }
+
+    @Override
+    public void deleteSubtask(Long todoId, Long subtaskId, Long userId) {
+        getTodoById(todoId, userId);
+        subtaskMapper.softDelete(subtaskId, todoId);
+    }
+
+    @Override
+    public List<Reminder> getReminders(Long todoId, Long userId) {
+        getTodoById(todoId, userId);
+        return reminderMapper.selectByTodoId(todoId);
+    }
+
+    @Override
+    public Reminder addReminder(Long todoId, Long userId, ReminderCreateRequest request) {
+        getTodoById(todoId, userId);
+        Reminder reminder = new Reminder();
+        reminder.setTodoId(todoId);
+        reminder.setRemindAt(request.getRemindAt());
+        reminder.setChannel(StringUtils.hasText(request.getChannel()) ? request.getChannel() : "app");
+        reminder.setStatus(StringUtils.hasText(request.getStatus()) ? request.getStatus() : "pending");
+        reminder.setCreatedAt(LocalDateTime.now());
+        reminder.setUpdatedAt(LocalDateTime.now());
+        reminderMapper.insert(reminder);
+        return reminder;
+    }
+
+    @Override
+    public Reminder updateReminder(Long todoId, Long reminderId, Long userId, ReminderUpdateRequest request) {
+        getTodoById(todoId, userId);
+        Reminder existing = reminderMapper.selectById(reminderId, todoId)
+                .orElseThrow(() -> new RuntimeException("提醒不存在"));
+        if (request.getRemindAt() != null) {
+            existing.setRemindAt(request.getRemindAt());
+        }
+        if (request.getChannel() != null) {
+            existing.setChannel(request.getChannel());
+        }
+        if (request.getStatus() != null) {
+            existing.setStatus(request.getStatus());
+        }
+        existing.setUpdatedAt(LocalDateTime.now());
+        reminderMapper.update(existing);
+        return existing;
+    }
+
+    @Override
+    public void deleteReminder(Long todoId, Long reminderId, Long userId) {
+        getTodoById(todoId, userId);
+        reminderMapper.delete(reminderId, todoId);
+    }
+
+    @Override
+    public List<RecurrenceRule> getRecurrenceRules(Long todoId, Long userId) {
+        getTodoById(todoId, userId);
+        return recurrenceRuleMapper.selectByTodoId(todoId);
+    }
+
+    @Override
+    public RecurrenceRule addRecurrenceRule(Long todoId, Long userId, RecurrenceRuleCreateRequest request) {
+        getTodoById(todoId, userId);
+        RecurrenceRule rule = new RecurrenceRule();
+        rule.setTodoId(todoId);
+        rule.setRrule(request.getRrule());
+        rule.setTimezone(StringUtils.hasText(request.getTimezone()) ? request.getTimezone() : "Asia/Shanghai");
+        rule.setNextRunAt(request.getNextRunAt());
+        rule.setActive(request.getActive() != null ? request.getActive() : true);
+        rule.setCreatedAt(LocalDateTime.now());
+        rule.setUpdatedAt(LocalDateTime.now());
+        recurrenceRuleMapper.insert(rule);
+        return rule;
+    }
+
+    @Override
+    public RecurrenceRule updateRecurrenceRule(Long todoId, Long ruleId, Long userId, RecurrenceRuleUpdateRequest request) {
+        getTodoById(todoId, userId);
+        RecurrenceRule existing = recurrenceRuleMapper.selectById(ruleId, todoId)
+                .orElseThrow(() -> new RuntimeException("重复规则不存在"));
+        if (request.getRrule() != null) {
+            existing.setRrule(request.getRrule());
+        }
+        if (request.getTimezone() != null) {
+            existing.setTimezone(request.getTimezone());
+        }
+        if (request.getNextRunAt() != null) {
+            existing.setNextRunAt(request.getNextRunAt());
+        }
+        if (request.getActive() != null) {
+            existing.setActive(request.getActive());
+        }
+        existing.setUpdatedAt(LocalDateTime.now());
+        recurrenceRuleMapper.update(existing);
+        return existing;
+    }
+
+    @Override
+    public void deleteRecurrenceRule(Long todoId, Long ruleId, Long userId) {
+        getTodoById(todoId, userId);
+        recurrenceRuleMapper.delete(ruleId, todoId);
+    }
+
+    @Override
+    public List<Attachment> getAttachments(Long todoId, Long userId) {
+        getTodoById(todoId, userId);
+        return attachmentMapper.selectByTodoId(todoId);
+    }
+
+    @Override
+    public Attachment addAttachment(Long todoId, Long userId, AttachmentCreateRequest request) {
+        getTodoById(todoId, userId);
+        Attachment attachment = new Attachment();
+        attachment.setTodoId(todoId);
+        attachment.setFilename(request.getFilename());
+        attachment.setUrl(request.getUrl());
+        attachment.setMimeType(request.getMimeType());
+        attachment.setSizeBytes(request.getSizeBytes());
+        attachment.setCreatedAt(LocalDateTime.now());
+        attachmentMapper.insert(attachment);
+        return attachment;
+    }
+
+    @Override
+    public Attachment updateAttachment(Long todoId, Long attachmentId, Long userId, AttachmentUpdateRequest request) {
+        getTodoById(todoId, userId);
+        Attachment existing = attachmentMapper.selectById(attachmentId, todoId)
+                .orElseThrow(() -> new RuntimeException("附件不存在"));
+        if (request.getFilename() != null) {
+            existing.setFilename(request.getFilename());
+        }
+        if (request.getUrl() != null) {
+            existing.setUrl(request.getUrl());
+        }
+        if (request.getMimeType() != null) {
+            existing.setMimeType(request.getMimeType());
+        }
+        if (request.getSizeBytes() != null) {
+            existing.setSizeBytes(request.getSizeBytes());
+        }
+        attachmentMapper.update(existing);
+        return existing;
+    }
+
+    @Override
+    public void deleteAttachment(Long todoId, Long attachmentId, Long userId) {
+        getTodoById(todoId, userId);
+        attachmentMapper.delete(attachmentId, todoId);
+    }
+
+    @Override
+    public List<ActivityLog> getActivityLogs(Long todoId, Long userId) {
+        getTodoById(todoId, userId);
+        return activityLogMapper.selectByTodoId(todoId);
+    }
+
+    @Override
+    public ActivityLog addActivityLog(Long todoId, Long userId, ActivityLogCreateRequest request) {
+        getTodoById(todoId, userId);
+        ActivityLog log = new ActivityLog();
+        log.setTodoId(todoId);
+        log.setUserId(userId);
+        log.setAction(request.getAction());
+        log.setPayload(toJsonPayload(request.getPayload()));
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogMapper.insert(log);
+        return log;
+    }
+
+    private String toJsonPayload(String payload) {
+        if (!StringUtils.hasText(payload)) {
+            return null;
+        }
+        String trimmed = payload.trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[") || trimmed.startsWith("\"")
+                || "true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed)
+                || "null".equalsIgnoreCase(trimmed) || trimmed.matches("-?\\d+(\\.\\d+)?")) {
+            return trimmed;
+        }
+        String escaped = trimmed.replace("\\", "\\\\").replace("\"", "\\\"");
+        return "\"" + escaped + "\"";
     }
 
     // 统计
@@ -265,5 +535,75 @@ public class TodoServiceImpl implements TodoService {
         view.put("tags", getUserTags(userId));
 
         return view;
+    }
+
+    private String normalizeListName(String listName) {
+        if (!StringUtils.hasText(listName)) {
+            return "收集箱";
+        }
+        return listName.trim();
+    }
+
+    private Long ensureListId(Long userId, String listName) {
+        return todoListMapper.findByUserAndName(userId, listName)
+                .map(TodoList::getId)
+                .orElseGet(() -> {
+                    TodoList list = new TodoList();
+                    list.setUserId(userId);
+                    list.setName(listName);
+                    list.setSortOrder(0);
+                    list.setCreatedAt(LocalDateTime.now());
+                    list.setUpdatedAt(LocalDateTime.now());
+                    list.setDeleted(false);
+                    todoListMapper.insert(list);
+                    return list.getId();
+                });
+    }
+
+    private String normalizeTagsAsString(String tags) {
+        List<String> normalized = normalizeTags(tags);
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        return String.join(",", normalized);
+    }
+
+    private List<String> normalizeTags(String tags) {
+        if (!StringUtils.hasText(tags)) {
+            return List.of();
+        }
+        String[] parts = tags.split(",");
+        LinkedHashSet<String> unique = new LinkedHashSet<>();
+        for (String part : parts) {
+            if (!StringUtils.hasText(part)) {
+                continue;
+            }
+            unique.add(part.trim());
+        }
+        return new ArrayList<>(unique);
+    }
+
+    private void syncTodoTags(Long userId, Long todoId, String tags) {
+        List<String> names = normalizeTags(tags);
+        todoTagMapper.deleteByTodoId(todoId);
+        if (names.isEmpty()) {
+            return;
+        }
+        for (String name : names) {
+            if (tagMapper.findByUserAndName(userId, name).isEmpty()) {
+                Tag tag = new Tag();
+                tag.setUserId(userId);
+                tag.setName(name);
+                tag.setCreatedAt(LocalDateTime.now());
+                tag.setUpdatedAt(LocalDateTime.now());
+                tag.setDeleted(false);
+                tagMapper.insert(tag);
+            }
+        }
+        List<Tag> tagsInDb = tagMapper.selectByUserAndNames(userId, names);
+        List<Long> tagIds = tagsInDb.stream().map(Tag::getId).toList();
+        if (!tagIds.isEmpty()) {
+            todoTagMapper.insertBatch(todoId, tagIds);
+        }
     }
 }

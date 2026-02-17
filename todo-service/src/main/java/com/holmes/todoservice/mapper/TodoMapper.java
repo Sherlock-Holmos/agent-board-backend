@@ -11,12 +11,12 @@ import java.util.Optional;
 public interface TodoMapper {
 
     // 基础CRUD
-    @Insert("INSERT INTO todo (user_id, title, description, list_name, tags, completed, priority, due_date, created_at, updated_at, deleted) " +
-            "VALUES (#{userId}, #{title}, #{description}, #{listName}, #{tags}, #{completed}, #{priority}, #{dueDate}, #{createdAt}, #{updatedAt}, #{deleted})")
+        @Insert("INSERT INTO todo (user_id, list_id, title, description, list_name, tags, completed, priority, due_date, created_at, updated_at, deleted) " +
+            "VALUES (#{userId}, #{listId}, #{title}, #{description}, #{listName}, #{tags}, #{completed}, #{priority}, #{dueDate}, #{createdAt}, #{updatedAt}, #{deleted})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Todo todo);
 
-    @Update("UPDATE todo SET title=#{title}, description=#{description}, list_name=#{listName}, tags=#{tags}, completed=#{completed}, " +
+        @Update("UPDATE todo SET list_id=#{listId}, title=#{title}, description=#{description}, list_name=#{listName}, tags=#{tags}, completed=#{completed}, " +
             "priority=#{priority}, due_date=#{dueDate}, updated_at=#{updatedAt} WHERE id=#{id} AND user_id=#{userId}")
     int update(Todo todo);
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="SqlDialectMappings">
-    <file url="file://$PROJECT_DIR$/provider-8201/src/main/java/com/holmes/provider8202/mapper/UserMapper.java" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/provider-8201/src/main/java/com/holmes/provider8201/mapper/UserMapper.java" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/todo-service/src/main/java/com/holmes/todoservice/mapper/TodoMapper.java" dialect="MySQL" />
   </component>
 </project>

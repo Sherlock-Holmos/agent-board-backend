@@ -6,12 +6,16 @@ import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.SystemMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 
 @Service
 public class TodoAgent {
+
+    private static final Logger logger = LoggerFactory.getLogger(TodoAgent.class);
 
     public interface Agent {
         @SystemMessage("""
@@ -47,18 +51,37 @@ public class TodoAgent {
     public record AgentResult(String response, String profile) {
     }
 
-    public AgentResult execute(Long userId, String userQuery, String profileSummary, boolean profileProvided) {
+    public AgentResult execute(Long userId,
+                               String userQuery,
+                               String profileSummary,
+                               boolean profileProvided,
+                               boolean updateProfile) {
+        long totalStart = System.nanoTime();
         String profile = profileProvided ? profileSummary : profileService.getSummary(userId);
         String today = LocalDate.now().toString();
         String prompt = "用户ID: " + userId + "\n"
             + "当前日期: " + today + "\n"
-                + "用户画像: " + (isBlank(profile) ? "暂无" : profile) + "\n"
-                + userQuery;
+            + "用户画像: " + (isBlank(profile) ? "暂无" : profile) + "\n"
+            + userQuery;
+
+        long llmStart = System.nanoTime();
         String response = agent.chat(prompt);
-        String updated = profileService.updateSummary(profile, userQuery, response);
-        if (!profileProvided) {
-            profileService.saveSummary(userId, updated);
+        long llmMs = nanosToMs(System.nanoTime() - llmStart);
+
+        String updated = profile;
+        long profileMs = 0L;
+        if (updateProfile) {
+            long profileStart = System.nanoTime();
+            updated = profileService.updateSummary(profile, userQuery, response);
+            profileMs = nanosToMs(System.nanoTime() - profileStart);
+            if (!profileProvided || isBlank(profileSummary)) {
+                profileService.saveSummary(userId, updated);
+            }
         }
+
+        long totalMs = nanosToMs(System.nanoTime() - totalStart);
+        logger.info("agent.execute userId={} llmMs={} profileMs={} totalMs={} updateProfile={}",
+                userId, llmMs, profileMs, totalMs, updateProfile);
         return new AgentResult(response, updated);
     }
 
@@ -68,5 +91,9 @@ public class TodoAgent {
 
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
+    }
+
+    private long nanosToMs(long nanos) {
+        return nanos / 1_000_000L;
     }
 }

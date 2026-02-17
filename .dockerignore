@@ -1,0 +1,9 @@
+.git
+.gitignore
+.idea
+*.md
+# keep Maven wrapper files for Docker builds
+target/
+*.log
+logs/
+.DS_Store

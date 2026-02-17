@@ -1,6 +1,6 @@
-package com.holmes.provider8202.mapper;
+package com.holmes.provider8201.mapper;
 
-import com.holmes.provider8202.entity.UserEntity;
+import com.holmes.provider8201.entity.UserEntity;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
