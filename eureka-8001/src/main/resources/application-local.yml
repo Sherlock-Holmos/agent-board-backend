@@ -1,0 +1,17 @@
+# 开发环境
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+eureka:
+  client:
+    service-url:
+      defaultZone:
+        - http://localhost:8002/eureka/
+        - http://localhost:8003/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+  server:
+    enable-self-preservation: false  # 开发环境关闭自我保护
