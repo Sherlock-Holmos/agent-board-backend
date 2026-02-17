@@ -37,6 +37,9 @@ public interface TodoMapper {
     @Select("SELECT * FROM todo WHERE user_id=#{userId} AND deleted=false ORDER BY due_date, id")
     List<Todo> selectAll(@Param("userId") Long userId);
 
+    @Select("SELECT * FROM todo WHERE user_id=#{userId} AND completed=false AND deleted=false ORDER BY due_date, id")
+    List<Todo> selectActive(@Param("userId") Long userId);
+
     @Select("SELECT * FROM todo WHERE user_id=#{userId} AND due_date = CURRENT_DATE AND completed=false AND deleted=false ORDER BY id")
     List<Todo> selectToday(@Param("userId") Long userId);
 
@@ -61,6 +64,9 @@ public interface TodoMapper {
 
     @Select("SELECT * FROM todo WHERE user_id=#{userId} AND list_name=#{listName} AND deleted=false ORDER BY due_date")
     List<Todo> selectByList(@Param("userId") Long userId, @Param("listName") String listName);
+
+    @Select("SELECT * FROM todo WHERE user_id=#{userId} AND list_name=#{listName} AND completed=false AND deleted=false ORDER BY due_date")
+    List<Todo> selectActiveByList(@Param("userId") Long userId, @Param("listName") String listName);
 
     // 标签查询
     @Select("SELECT * FROM todo WHERE user_id=#{userId} AND tags LIKE CONCAT('%', #{tag}, '%') AND deleted=false ORDER BY due_date")

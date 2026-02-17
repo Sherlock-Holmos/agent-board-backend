@@ -64,6 +64,26 @@ services:
     networks:
       - todo-network
 
+  pgvector:
+    image: pgvector/pgvector:pg16
+    container_name: pgvector
+    environment:
+      POSTGRES_USER: ai
+      POSTGRES_PASSWORD: ai
+      POSTGRES_DB: ai_vector
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgvector-data:/var/lib/postgresql/data
+      - ./ai-service/pgvector/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai -d ai_vector"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   provider-8201:
     build:
       context: .
@@ -125,10 +145,14 @@ services:
       - "8221:8221"
     environment:
       - TODO_SERVICE_BASE_URL=http://todo-service:8211
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://pgvector:5432/ai_vector
+      - SPRING_DATASOURCE_USERNAME=ai
+      - SPRING_DATASOURCE_PASSWORD=ai
     networks:
       - todo-network
     depends_on:
       - todo-service
+      - pgvector
       - eureka-8001
       - eureka-8002
       - eureka-8003
@@ -149,8 +173,6 @@ services:
       - eureka-8002
       - eureka-8003
       - provider-8201
-      - provider-8202
-      - provider-8203
       - todo-service
       - ai-service
 
@@ -172,3 +194,4 @@ networks:
 
 volumes:
   mysql-data:
+  pgvector-data:

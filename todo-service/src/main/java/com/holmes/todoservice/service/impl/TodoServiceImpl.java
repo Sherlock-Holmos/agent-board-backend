@@ -101,6 +101,11 @@ public class TodoServiceImpl implements TodoService {
     }
 
     @Override
+    public List<Todo> getActiveTodos(Long userId) {
+        return todoMapper.selectActive(userId);
+    }
+
+    @Override
     public List<Todo> getTodayTodos(Long userId) {
         return todoMapper.selectToday(userId);
     }
@@ -139,6 +144,11 @@ public class TodoServiceImpl implements TodoService {
     @Override
     public List<Todo> getTodosByList(Long userId, String listName) {
         return todoMapper.selectByList(userId, listName);
+    }
+
+    @Override
+    public List<Todo> getActiveTodosByList(Long userId, String listName) {
+        return todoMapper.selectActiveByList(userId, listName);
     }
 
     @Override

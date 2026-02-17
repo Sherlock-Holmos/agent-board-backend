@@ -45,6 +45,10 @@ public class KnowledgeBaseService {
         return result;
     }
 
+    public List<String> loadAllChunks() {
+        return new ArrayList<>(loadChunks());
+    }
+
     private List<String> loadChunks() {
         if (chunks != null) {
             return chunks;

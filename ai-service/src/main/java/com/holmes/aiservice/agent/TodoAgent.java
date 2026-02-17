@@ -1,7 +1,7 @@
 package com.holmes.aiservice.agent;
 
 import com.holmes.aiservice.agent.tools.TodoTools;
-import com.holmes.aiservice.knowledge.KnowledgeBaseService;
+import com.holmes.aiservice.rag.RagService;
 import com.holmes.aiservice.memory.ProfileService;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatLanguageModel;
@@ -40,19 +40,19 @@ public class TodoAgent {
 
     private final Agent agent;
     private final ProfileService profileService;
-    private final KnowledgeBaseService knowledgeBaseService;
+    private final RagService ragService;
 
     public TodoAgent(ChatLanguageModel model,
                      TodoTools todoTools,
-                     ProfileService profileService,
-                     KnowledgeBaseService knowledgeBaseService) {
+                         ProfileService profileService,
+                         RagService ragService) {
         this.agent = AiServices.builder(Agent.class)
                 .chatLanguageModel(model)
                 .tools(todoTools)
                 .chatMemory(MessageWindowChatMemory.withMaxMessages(20))
                 .build();
         this.profileService = profileService;
-        this.knowledgeBaseService = knowledgeBaseService;
+                this.ragService = ragService;
     }
 
     public record AgentResult(String response, String profile) {
@@ -66,7 +66,7 @@ public class TodoAgent {
         long totalStart = System.nanoTime();
         String profile = profileProvided ? profileSummary : profileService.getSummary(userId);
         String today = LocalDate.now().toString();
-        String knowledge = buildKnowledgeBlock(userQuery);
+        String knowledge = ragService.buildContext(userQuery);
         String prompt = "用户ID: " + userId + "\n"
             + "当前日期: " + today + "\n"
             + "用户画像: " + (isBlank(profile) ? "暂无" : profile) + "\n"
@@ -106,16 +106,5 @@ public class TodoAgent {
         return nanos / 1_000_000L;
     }
 
-    private String buildKnowledgeBlock(String query) {
-        java.util.List<String> snippets = knowledgeBaseService.retrieve(query, 3);
-        if (snippets.isEmpty()) {
-            return "";
-        }
-        StringBuilder builder = new StringBuilder();
-        builder.append("参考资料(仅用于工具调用与字段约束，禁止生成SQL):\n");
-        for (String snippet : snippets) {
-            builder.append(snippet).append("\n---\n");
-        }
-        return builder.toString();
-    }
+    
 }

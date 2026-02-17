@@ -95,6 +95,13 @@ public class TodoController {
         return ResponseEntity.ok(todos);
     }
 
+    // 获取未完成待办
+    @GetMapping("/active")
+    public ResponseEntity<List<Todo>> getActiveTodos(@RequestHeader("X-User-Id") Long userId) {
+        List<Todo> todos = todoService.getActiveTodos(userId);
+        return ResponseEntity.ok(todos);
+    }
+
     // 获取今日待办
     @GetMapping("/today")
     public ResponseEntity<List<Todo>> getTodayTodos(@RequestHeader("X-User-Id") Long userId) {
@@ -142,6 +149,14 @@ public class TodoController {
     public ResponseEntity<List<Todo>> getTodosByList(@PathVariable("listName") String listName,
                                                      @RequestHeader("X-User-Id") Long userId) {
         List<Todo> todos = todoService.getTodosByList(userId, listName);
+        return ResponseEntity.ok(todos);
+    }
+
+    // 按清单获取未完成待办
+    @GetMapping("/list/{listName}/active")
+    public ResponseEntity<List<Todo>> getActiveTodosByList(@PathVariable("listName") String listName,
+                                                           @RequestHeader("X-User-Id") Long userId) {
+        List<Todo> todos = todoService.getActiveTodosByList(userId, listName);
         return ResponseEntity.ok(todos);
     }
 

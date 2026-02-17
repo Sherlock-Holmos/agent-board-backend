@@ -30,6 +30,7 @@ public interface TodoService {
 
     // 智能视图
     List<Todo> getAllTodos(Long userId);
+    List<Todo> getActiveTodos(Long userId);
     List<Todo> getTodayTodos(Long userId);
     List<Todo> getNext7DaysTodos(Long userId);
     List<Todo> getInboxTodos(Long userId);
@@ -40,6 +41,7 @@ public interface TodoService {
     // 清单
     List<String> getUserLists(Long userId);
     List<Todo> getTodosByList(Long userId, String listName);
+    List<Todo> getActiveTodosByList(Long userId, String listName);
     void moveTodoToList(Long todoId, Long userId, String targetListName);
 
     // 标签
