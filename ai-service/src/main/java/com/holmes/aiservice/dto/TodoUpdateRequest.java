@@ -1,6 +1,7 @@
 package com.holmes.aiservice.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class TodoUpdateRequest {
     private String title;
@@ -10,6 +11,7 @@ public class TodoUpdateRequest {
     private Boolean completed;
     private String priority;
     private LocalDate dueDate;
+    private LocalDateTime dueAt;
 
     public String getTitle() {
         return title;
@@ -65,5 +67,13 @@ public class TodoUpdateRequest {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public LocalDateTime getDueAt() {
+        return dueAt;
+    }
+
+    public void setDueAt(LocalDateTime dueAt) {
+        this.dueAt = dueAt;
     }
 }

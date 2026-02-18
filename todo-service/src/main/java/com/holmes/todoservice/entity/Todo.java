@@ -34,6 +34,7 @@ public class Todo {
 
     // 时间
     private LocalDate dueDate;          // 截止日期
+    private LocalDateTime dueAt;        // 截止时间
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
     private Boolean deleted = false;    // 软删除

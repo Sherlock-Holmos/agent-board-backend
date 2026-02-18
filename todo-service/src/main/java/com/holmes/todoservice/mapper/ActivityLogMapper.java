@@ -15,4 +15,7 @@ public interface ActivityLogMapper {
 
     @Select("SELECT * FROM activity_log WHERE todo_id=#{todoId} ORDER BY created_at DESC, id DESC")
     List<ActivityLog> selectByTodoId(@Param("todoId") Long todoId);
+
+    @Select("SELECT * FROM activity_log WHERE user_id=#{userId} ORDER BY created_at DESC, id DESC LIMIT #{limit}")
+    List<ActivityLog> selectRecentByUser(@Param("userId") Long userId, @Param("limit") int limit);
 }

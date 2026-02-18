@@ -37,12 +37,16 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class TodoServiceImpl implements TodoService {
+
+    private static final Pattern LOG_MINUTES_PATTERN = Pattern.compile("(\\d{1,4})");
 
     private final TodoMapper todoMapper;
     private final TodoListMapper todoListMapper;
@@ -58,6 +62,15 @@ public class TodoServiceImpl implements TodoService {
     // 基础CRUD
     @Override
     public Todo createTodo(Todo todo) {
+        if (todo.getDueAt() != null && todo.getDueDate() == null) {
+            todo.setDueDate(todo.getDueAt().toLocalDate());
+        }
+        if (todo.getEstimatedMinutes() == null) {
+            Integer autoEstimate = resolveAutoEstimateMinutes(todo.getUserId());
+            if (autoEstimate != null) {
+                todo.setEstimatedMinutes(autoEstimate);
+            }
+        }
         String listName = normalizeListName(todo.getListName());
         Long listId = ensureListId(todo.getUserId(), listName);
         todo.setListName(listName);
@@ -72,6 +85,9 @@ public class TodoServiceImpl implements TodoService {
 
     @Override
     public Todo updateTodo(Todo todo) {
+        if (todo.getDueAt() != null && todo.getDueDate() == null) {
+            todo.setDueDate(todo.getDueAt().toLocalDate());
+        }
         String listName = normalizeListName(todo.getListName());
         Long listId = ensureListId(todo.getUserId(), listName);
         todo.setListName(listName);
@@ -218,6 +234,7 @@ public class TodoServiceImpl implements TodoService {
     public Todo setTodoNoDate(Long id, Long userId) {
         Todo todo = getTodoById(id, userId);
         todo.setDueDate(null);
+        todo.setDueAt(null);
         return updateTodo(todo);
     }
 
@@ -252,8 +269,15 @@ public class TodoServiceImpl implements TodoService {
         if (request.getPriority() != null) {
             existingTodo.setPriority(request.getPriority());
         }
-        if (request.getDueDate() != null) {
+        if (Boolean.TRUE.equals(request.getClearDueDate())) {
+            existingTodo.setDueDate(null);
+            existingTodo.setDueAt(null);
+        } else if (request.getDueAt() != null) {
+            existingTodo.setDueAt(request.getDueAt());
+            existingTodo.setDueDate(request.getDueAt().toLocalDate());
+        } else if (request.getDueDate() != null) {
             existingTodo.setDueDate(request.getDueDate());
+            existingTodo.setDueAt(null);
         }
         if (request.getEstimatedMinutes() != null) {
             existingTodo.setEstimatedMinutes(request.getEstimatedMinutes());
@@ -522,6 +546,74 @@ public class TodoServiceImpl implements TodoService {
         activityLogMapper.insert(log);
         agentPlanningService.updateRecentProfileFromSignal(userId, request.getAction(), request.getPayload());
         return log;
+    }
+
+    private Integer resolveAutoEstimateMinutes(Long userId) {
+        List<Integer> samples = new ArrayList<>();
+
+        List<Integer> completedEstimates = todoMapper.selectRecentCompletedEstimatedMinutes(userId, 20);
+        if (completedEstimates != null) {
+            completedEstimates.stream()
+                .filter(Objects::nonNull)
+                .filter(value -> value > 0)
+                .forEach(samples::add);
+        }
+
+        List<ActivityLog> logs = activityLogMapper.selectRecentByUser(userId, 30);
+        if (logs != null) {
+            for (ActivityLog log : logs) {
+                Integer minutes = extractMinutesFromLog(log);
+                if (minutes != null && minutes > 0) {
+                    samples.add(minutes);
+                }
+            }
+        }
+
+        if (!samples.isEmpty()) {
+            return averageMinutes(samples);
+        }
+
+        try {
+            Integer fallback = agentPlanningService.getMergedProfile(userId).getDefaultTaskDuration();
+            return fallback != null && fallback > 0 ? fallback : null;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private Integer extractMinutesFromLog(ActivityLog log) {
+        if (log == null || !StringUtils.hasText(log.getPayload())) {
+            return null;
+        }
+        String payload = log.getPayload();
+        String lower = payload.toLowerCase(Locale.ROOT);
+        if (!payload.contains("分钟") && !lower.contains("min")) {
+            return null;
+        }
+        Matcher matcher = LOG_MINUTES_PATTERN.matcher(payload);
+        if (!matcher.find()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(matcher.group(1));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private Integer averageMinutes(List<Integer> samples) {
+        if (samples == null || samples.isEmpty()) {
+            return null;
+        }
+        int sum = 0;
+        int count = 0;
+        for (Integer value : samples) {
+            if (value == null) continue;
+            sum += value;
+            count += 1;
+        }
+        if (count == 0) return null;
+        return Math.max(1, Math.round((float) sum / count));
     }
 
     private String toJsonPayload(String payload) {

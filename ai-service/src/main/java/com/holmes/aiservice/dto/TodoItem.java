@@ -13,6 +13,7 @@ public class TodoItem {
     private Boolean completed;
     private String priority;
     private LocalDate dueDate;
+    private LocalDateTime dueAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Boolean deleted;
@@ -87,6 +88,14 @@ public class TodoItem {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public LocalDateTime getDueAt() {
+        return dueAt;
+    }
+
+    public void setDueAt(LocalDateTime dueAt) {
+        this.dueAt = dueAt;
     }
 
     public LocalDateTime getCreatedAt() {

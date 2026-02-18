@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Component
@@ -20,11 +22,12 @@ public class TodoTools {
         this.todoServiceClient = todoServiceClient;
     }
 
-    @Tool("创建待办。参数: userId, title, description, dueDate(yyyy-MM-dd), listName, tags(逗号分隔), priority(P1|P2|P3|P4)")
+    @Tool("创建待办。参数: userId, title, description, dueDate(yyyy-MM-dd), dueAt(yyyy-MM-ddTHH:mm:ss), listName, tags(逗号分隔), priority(P1|P2|P3|P4)")
     public String createTodo(Long userId,
                              String title,
                              String description,
                              String dueDate,
+                             String dueAt,
                              String listName,
                              String tags,
                              String priority) {
@@ -35,6 +38,7 @@ public class TodoTools {
         request.setTags(tags);
         request.setPriority(isBlank(priority) ? "P4" : priority);
         request.setDueDate(parseDate(dueDate));
+        request.setDueAt(parseDateTime(dueAt));
         TodoItem todo = todoServiceClient.createTodo(request, userId);
         return formatTodo(todo);
     }
@@ -57,12 +61,13 @@ public class TodoTools {
         return formatTodo(todo);
     }
 
-    @Tool("更新待办字段。参数: userId, todoId, title, description, dueDate(yyyy-MM-dd), listName, tags(逗号分隔), priority, completed")
+    @Tool("更新待办字段。参数: userId, todoId, title, description, dueDate(yyyy-MM-dd), dueAt(yyyy-MM-ddTHH:mm:ss), listName, tags(逗号分隔), priority, completed")
     public String updateTodo(Long userId,
                              Long todoId,
                              String title,
                              String description,
                              String dueDate,
+                             String dueAt,
                              String listName,
                              String tags,
                              String priority,
@@ -75,6 +80,7 @@ public class TodoTools {
         request.setPriority(priority);
         request.setCompleted(completed);
         request.setDueDate(parseDate(dueDate));
+        request.setDueAt(parseDateTime(dueAt));
         TodoItem todo = todoServiceClient.updateTodo(todoId, request, userId);
         return formatTodo(todo);
     }
@@ -173,6 +179,17 @@ public class TodoTools {
         return LocalDate.parse(date.trim());
     }
 
+    private LocalDateTime parseDateTime(String value) {
+        if (isBlank(value)) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(value.trim());
+        } catch (DateTimeParseException ex) {
+            return null;
+        }
+    }
+
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
@@ -196,7 +213,9 @@ public class TodoTools {
     }
 
     private String formatTodoLine(TodoItem todo) {
-        String due = todo.getDueDate() == null ? "无日期" : todo.getDueDate().toString();
+        String due = todo.getDueAt() != null
+            ? todo.getDueAt().toString()
+            : (todo.getDueDate() == null ? "无日期" : todo.getDueDate().toString());
         String listName = isBlank(todo.getListName()) ? "收集箱" : todo.getListName();
         String tags = isBlank(todo.getTags()) ? "无标签" : todo.getTags();
         String status = Boolean.TRUE.equals(todo.getCompleted()) ? "已完成" : "未完成";
